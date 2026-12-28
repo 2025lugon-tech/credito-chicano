@@ -174,9 +174,12 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
     </div>
 
     <div id="soloAdministrador" class="panel">
-      <h2>Administración y respaldo</h2>
-      <p class="small">Función exclusiva del administrador: descarga una copia de compras y estados de crédito.</p>
-      <button class="gold" onclick="respaldo()">DESCARGAR RESPALDO JSON</button>
+      <h2>Administración exclusiva</h2>
+      <p class="small">Este apartado solo está disponible para el administrador.</p>
+      <h3>Gestión de accesos</h3>
+      <p class="small">Consulta las cuentas autorizadas y activa o suspende sus permisos de acceso.</p>
+      <div id="listaUsuarios"><p class="small">Cargando cuentas...</p></div>
+      <button class="gold" onclick="respaldo()">DESCARGAR RESPALDO COMPLETO JSON</button>
     </div>
 
     <button class="secondary" onclick="salir()">CERRAR SESIÓN</button>
@@ -382,6 +385,7 @@ async function actualizar(){
 
     const esAdmin = rolActual === "Administrador";
     document.getElementById("soloAdministrador").classList.toggle("hidden",!esAdmin);
+    if(esAdmin){ await cargarUsuarios(); }
     document.getElementById("panelEmpleados").classList.toggle("hidden",false);
     const empleadosSnap = await db.collection("empleados").get();
     const empleados = empleadosSnap.docs.map(d=>({id:d.id,...d.data()}));
@@ -425,6 +429,42 @@ async function actualizar(){
   }catch(error){
     console.error(error);
     alert("No se pudieron cargar los datos. Revisa las reglas de Firestore.");
+  }
+}
+
+async function cargarUsuarios(){
+  const contenedor=document.getElementById("listaUsuarios");
+  try{
+    const snap=await db.collection("usuarios").get();
+    const usuarios=snap.docs.map(d=>({uid:d.id,...d.data()}));
+    contenedor.innerHTML=usuarios.map(u=>`
+      <div class="stat" style="margin:10px 0">
+        <strong style="font-size:16px">${escapar(u.nombre||"Usuario sin nombre")}</strong>
+        <span class="small">Rol: ${escapar(u.rol||"Sin rol")} · UID: ${escapar(u.uid.slice(0,10))}…</span>
+        <p><span class="status ${u.activo===true?"active":"rejected"}">${u.activo===true?"ACTIVO":"SUSPENDIDO"}</span></p>
+        <button class="${u.activo===true?"secondary":"gold"}" onclick="cambiarAccesoUsuario('${u.uid}',${u.activo===true?"false":"true"})">
+          ${u.activo===true?"SUSPENDER ACCESO":"REACTIVAR ACCESO"}
+        </button>
+      </div>`).join("")||"<p class='small'>No hay cuentas registradas.</p>";
+  }catch(error){
+    console.error(error);
+    contenedor.innerHTML="<p class='small'>No se pudo cargar el directorio de usuarios.</p>";
+  }
+}
+
+async function cambiarAccesoUsuario(uid,activo){
+  if(rolActual!=="Administrador"){
+    alert("Solo el administrador puede gestionar accesos.");
+    return;
+  }
+  if(!confirm(activo?"¿Reactivar esta cuenta?":"¿Suspender esta cuenta?"))return;
+  try{
+    await db.collection("usuarios").doc(uid).update({activo:activo});
+    await cargarUsuarios();
+    alert("Acceso actualizado correctamente.");
+  }catch(error){
+    console.error(error);
+    alert("No se pudo actualizar el acceso.");
   }
 }
 
