@@ -403,7 +403,10 @@ async function actualizar(){
     });
     const empleados=[...nombres.entries()].map(([id,nombre])=>({id,nombre}));
     document.getElementById("listaEmpleados").innerHTML = empleados.map(e=>
-      `<p>${escapar(e.nombre)} <span class="status active">REGISTRADO</span></p>`
+      `<div class="stat" style="margin:10px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <span>${escapar(e.nombre)} <span class="status active">REGISTRADO</span></span>
+        <button class="secondary" onclick="eliminarEmpleado('${escapar(e.id)}','${escapar(e.nombre)}')">ELIMINAR</button>
+      </div>`
     ).join("") || "<p class='small'>Aún no hay empleados registrados.</p>";
     const selector=document.getElementById("empleadoControl");
     const seleccionado=selector.value;
@@ -506,6 +509,24 @@ async function agregarEmpleado(){
   }catch(error){
     console.error(error);
     mensaje("mensajeEmpleadoAdmin","No se pudo agregar. Verifica los permisos de Firestore.","error");
+  }
+}
+
+async function eliminarEmpleado(id,nombre){
+  if(rolActual!=="Administrador" && rolActual!=="Supervisora"){
+    alert("No tienes permiso para eliminar empleados.");
+    return;
+  }
+  const confirmar=confirm("¿Eliminar a "+nombre+" del registro de empleados?\n\nSe eliminará también su configuración de crédito. El historial de compras se conservará.");
+  if(!confirmar)return;
+  try{
+    await db.collection("empleados").doc(id).delete();
+    await db.collection("creditos").doc(id).delete();
+    await actualizar();
+    alert("Empleado eliminado. Su historial de compras se conservó.");
+  }catch(error){
+    console.error(error);
+    alert("No se pudo eliminar. Revisa las reglas de Firestore y vuelve a intentar.");
   }
 }
 
