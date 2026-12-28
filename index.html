@@ -87,6 +87,27 @@ button.danger:hover{background:#a52632}
 th{background:#211a16}
 footer{text-align:center;color:#9b8c78;padding:25px;font-size:11px;letter-spacing:1.5px}
 @media(max-width:600px){main{padding:14px}nav{position:static}nav button{flex:1 1 100%}.panel{padding:16px}.employee-row{align-items:flex-start}.employee-row button{width:100%}}
+/* Selectores nativos visibles y desplegables en escritorio y móvil */
+.panel{overflow:visible}
+#empleadoControl,#estadoCredito{
+  display:block!important;
+  width:100%;
+  min-height:50px;
+  position:relative;
+  z-index:20;
+  pointer-events:auto;
+  cursor:pointer;
+  appearance:auto;
+  -webkit-appearance:menulist;
+  color:#fff;
+  background-color:#0c0c0c;
+  color-scheme:dark;
+}
+#empleadoControl option,#estadoCredito option{
+  color:#fff;
+  background:#171717;
+}
+
 </style>
 </head>
 
@@ -438,9 +459,10 @@ async function actualizar(){
     ).join("") || "<p class='small'>Aún no hay empleados registrados.</p>";
     const selector=document.getElementById("empleadoControl");
     const seleccionado=selector.value;
-    selector.innerHTML='<option value="">Selecciona un empleado</option>'+empleados.map(e=>
+    selector.innerHTML='<option value="">'+(empleados.length?'Selecciona un empleado':'Primero registra un empleado')+'</option>'+empleados.map(e=>
       `<option value="${escapar(e.nombre)}">${escapar(e.nombre)}</option>`
     ).join("");
+    selector.disabled = empleados.length===0;
     if(empleados.some(e=>e.nombre===seleccionado)) selector.value=seleccionado;
     const autorizadas=compras
       .filter(c=>c.estado==="autorizada")
