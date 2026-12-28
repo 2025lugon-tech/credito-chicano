@@ -131,14 +131,25 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
       <div class="stat">Movimientos<strong id="total">0</strong></div>
     </div>
 
-    <div class="panel" style="margin-top:18px">
+    <div id="panelEmpleados" class="panel" style="margin-top:18px">
+      <h2>Alta de empleados</h2>
+      <p class="small">Registra al personal autorizado para utilizar el crédito.</p>
+      <label>Nombre completo del empleado</label>
+      <input id="nuevoEmpleado" placeholder="Nombre completo">
+      <button class="gold" onclick="agregarEmpleado()">AGREGAR EMPLEADO</button>
+      <div id="mensajeEmpleadoAdmin" class="message"></div>
+      <div id="listaEmpleados"></div>
+    </div>
+
+    <div class="panel">
       <h2>Control de crédito</h2>
+      <p class="small">Tanto administración como supervisión pueden cerrar o reactivar el crédito.</p>
       <label>Nombre del empleado</label>
       <input id="empleadoControl" placeholder="Nombre del empleado">
       <label>Estado del crédito</label>
       <select id="estadoCredito">
         <option value="activo">Crédito activo</option>
-        <option value="lleno">Crédito lleno</option>
+        <option value="lleno">Crédito cerrado</option>
       </select>
       <button class="gold" onclick="guardarCredito()">GUARDAR ESTADO</button>
       <div id="listaCreditos"></div>
@@ -162,9 +173,9 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
       </div>
     </div>
 
-    <div class="panel">
-      <h2>Respaldo de información</h2>
-      <p class="small">Descarga una copia de las compras y los estados de crédito.</p>
+    <div id="soloAdministrador" class="panel">
+      <h2>Administración y respaldo</h2>
+      <p class="small">Función exclusiva del administrador: descarga una copia de compras y estados de crédito.</p>
       <button class="gold" onclick="respaldo()">DESCARGAR RESPALDO JSON</button>
     </div>
 
@@ -368,6 +379,15 @@ async function actualizar(){
     creditos=creditosSnap.docs.map(d=>({id:d.id,...d.data()}));
 
     const pendientes=compras.filter(c=>c.estado==="pendiente").length;
+
+    const esAdmin = rolActual === "Administrador";
+    document.getElementById("soloAdministrador").classList.toggle("hidden",!esAdmin);
+    document.getElementById("panelEmpleados").classList.toggle("hidden",false);
+    const empleadosSnap = await db.collection("empleados").get();
+    const empleados = empleadosSnap.docs.map(d=>({id:d.id,...d.data()}));
+    document.getElementById("listaEmpleados").innerHTML = empleados.map(e=>
+      `<p>${escapar(e.nombre || e.id)} <span class="status active">REGISTRADO</span></p>`
+    ).join("") || "<p class='small'>Aún no hay empleados registrados.</p>";
     const autorizadas=compras
       .filter(c=>c.estado==="autorizada")
       .reduce((s,c)=>s+Number(c.importe||0),0);
@@ -405,6 +425,28 @@ async function actualizar(){
   }catch(error){
     console.error(error);
     alert("No se pudieron cargar los datos. Revisa las reglas de Firestore.");
+  }
+}
+
+async function agregarEmpleado(){
+  const nombre = document.getElementById("nuevoEmpleado").value.trim();
+  const empleadoId = idEmpleado(nombre);
+  if(!nombre || !empleadoId){
+    mensaje("mensajeEmpleadoAdmin","Escribe el nombre completo del empleado.","error");
+    return;
+  }
+  try{
+    await db.collection("empleados").doc(empleadoId).set({
+      nombre:nombre,
+      activo:true,
+      fechaAlta:new Date().toISOString()
+    },{merge:true});
+    document.getElementById("nuevoEmpleado").value="";
+    mensaje("mensajeEmpleadoAdmin","Empleado agregado correctamente.","success");
+    await actualizar();
+  }catch(error){
+    console.error(error);
+    mensaje("mensajeEmpleadoAdmin","No se pudo agregar. Verifica los permisos de Firestore.","error");
   }
 }
 
