@@ -132,7 +132,10 @@ footer{text-align:center;color:#9b8c78;padding:25px;font-size:11px;letter-spacin
     </div>
 
     <label>Nombre del empleado</label>
-    <input id="nombre" placeholder="Escribe tu nombre">
+    <select id="nombre">
+      <option value="">Cargando empleados...</option>
+    </select>
+    <p id="estadoListaEmpleados" class="small">Selecciona tu nombre de la lista.</p>
 
     <label>Descripción de la compra</label>
     <input id="descripcion" placeholder="Productos que llevaste">
@@ -300,8 +303,41 @@ auth.onAuthStateChanged(async user=>{
       console.error(error);
       mensaje("mensajeEmpleado","No se pudo iniciar el acceso. Revisa la configuración de Firebase.","error");
     }
+    return;
+  }
+  if(user.isAnonymous){
+    await cargarEmpleadosRegistro();
   }
 });
+
+async function cargarEmpleadosRegistro(){
+  const selector=document.getElementById("nombre");
+  const estado=document.getElementById("estadoListaEmpleados");
+  if(!selector) return;
+  selector.innerHTML='<option value="">Cargando empleados...</option>';
+  selector.disabled=true;
+  try{
+    const snap=await db.collection("empleados").get();
+    const empleados=snap.docs
+      .map(d=>({id:d.id,...d.data()}))
+      .filter(e=>e.activo!==false)
+      .map(e=>String(e.nombre||e.id).trim())
+      .filter(Boolean);
+    const unicos=[...new Set(empleados)].sort((a,b)=>a.localeCompare(b,"es"));
+    selector.innerHTML='<option value="">'+(unicos.length?'Selecciona tu nombre':'No hay empleados registrados')+'</option>'+
+      unicos.map(n=>'<option value="'+escapar(n)+'">'+escapar(n)+'</option>').join("");
+    selector.disabled=unicos.length===0;
+    estado.textContent=unicos.length
+      ? "Selecciona tu nombre. Solo aparecen empleados registrados y activos."
+      : "La lista está vacía. Solicita a administración o supervisión que registre tu nombre.";
+  }catch(error){
+    console.error("Error al cargar empleados para registrar compra:",error);
+    selector.innerHTML='<option value="">No se pudo cargar la lista</option>';
+    selector.disabled=true;
+    estado.textContent="No se pudo consultar la lista de empleados. Revisa los permisos de lectura de la colección empleados.";
+    mensaje("mensajeEmpleado","No se pudo cargar la lista de empleados. Intenta recargar la página.","error");
+  }
+}
 
 async function registrar(){
   ocultarMensaje("mensajeEmpleado");
