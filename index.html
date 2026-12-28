@@ -444,6 +444,7 @@ footer{
         <button class="workspace-tab selected" data-tab="resumen" onclick="showAdminTab('resumen')"><span class="tab-icon">▦</span>Resumen general</button>
         <button class="workspace-tab" data-tab="empleados" onclick="showAdminTab('empleados')"><span class="tab-icon">♙</span>Personal</button>
         <button class="workspace-tab" data-tab="creditos" onclick="showAdminTab('creditos')"><span class="tab-icon">◈</span>Control de crédito</button>
+        <button class="workspace-tab" data-tab="cuentas" onclick="showAdminTab('cuentas')"><span class="tab-icon">＄</span>Cuentas y pagos</button>
         <button class="workspace-tab" data-tab="compras" onclick="showAdminTab('compras')"><span class="tab-icon">▤</span>Validar compras</button>
         <button class="workspace-tab admin-only-tab" data-tab="usuarios" onclick="showAdminTab('usuarios')"><span class="tab-icon">⚙</span>Usuarios y respaldos</button>
         <div class="nav-help"><strong>EL CHICANO</strong><span>Gestión interna de personal</span></div>
@@ -485,6 +486,25 @@ footer{
             </div>
             <div class="list-heading"><h3>Estado actual de créditos</h3><span class="small">Consulta de disponibilidad</span></div>
             <div id="listaCreditos" class="credit-list"></div>
+          </div>
+        </section>
+
+        <section class="tab-panel hidden" id="tab-cuentas">
+          <div class="panel module-card">
+            <div class="module-title"><div><span class="eyebrow">LIQUIDACIONES Y ABONOS</span><h2>Cuentas por cobrar</h2><p>Registra abonos parciales o liquida el saldo completo. Cada movimiento queda guardado en el historial individual.</p></div><span class="module-icon">＄</span></div>
+            <div class="form-surface">
+              <div class="grid credit-form-grid">
+                <div><label>Seleccionar empleado</label><select id="empleadoPago" onchange="mostrarCuentaSeleccionada()"><option value="">Selecciona un empleado</option></select></div>
+                <div><label>Importe del pago o abono ($)</label><input id="importePago" type="number" min="0.01" step="0.01" placeholder="0.00"></div>
+              </div>
+              <div id="resumenCuenta" class="info-strip"><span class="info-mark">i</span><div><strong>Consulta una cuenta</strong><p>Selecciona un empleado para conocer su saldo pendiente.</p></div></div>
+              <button class="gold" onclick="registrarPago()">REGISTRAR PAGO / ABONO</button>
+              <div id="mensajePago" class="message"></div>
+            </div>
+            <div class="list-heading"><h3>Saldos actuales del personal</h3><span class="small">El saldo se calcula con compras autorizadas menos pagos</span></div>
+            <div id="listaSaldos" class="credit-list"></div>
+            <div class="list-heading"><h3>Historial individual</h3><span class="small">Compras, abonos y liquidaciones anteriores</span></div>
+            <div id="historialEmpleado" class="table-wrap"><p class="small" style="padding:14px">Selecciona un empleado para consultar su historial.</p></div>
           </div>
         </section>
 
@@ -830,6 +850,8 @@ async function actualizar(){
         </span></p>
       `).join("") || "<p class='small'>Todavía no hay estados de crédito configurados.</p>";
 
+    renderCuentas(empleados);
+
   }catch(error){
     console.error(error);
     alert("No se pudieron cargar los datos. Revisa las reglas de Firestore.");
@@ -915,11 +937,161 @@ async function validar(id,estado){
   if(!confirm("¿Confirmas esta acción?"))return;
 
   try{
-    await db.collection("compras").doc(id).update({estado:estado});
+    const cambios={estado:estado};
+    if(estado==="autorizada") cambios.fechaAutorizacion=new Date().toISOString();
+    await db.collection("compras").doc(id).update(cambios);
     await actualizar();
   }catch(error){
     console.error(error);
     alert("No se pudo actualizar la compra.");
+  }
+}
+
+
+function obtenerCreditoEmpleado(nombre){
+  const clave=idEmpleado(nombre);
+  return creditos.find(c=>c.id===clave || idEmpleado(c.nombre||c.id)===clave) || {id:clave,nombre:nombre};
+}
+
+function calcularSaldoEmpleado(nombre, creditoData){
+  const credito=creditoData || obtenerCreditoEmpleado(nombre);
+  const inicio=credito.inicioCiclo ? new Date(credito.inicioCiclo).getTime() : 0;
+  const clave=idEmpleado(nombre);
+  const cargos=compras.filter(c=>
+    idEmpleado(c.nombre||"")===clave &&
+    c.estado==="autorizada" &&
+    new Date(c.fechaAutorizacion||c.fecha||0).getTime()>=inicio
+  );
+  const pagos=Array.isArray(credito.pagos)?credito.pagos:[];
+  const cargosTotal=cargos.reduce((s,c)=>s+Number(c.importe||0),0);
+  const pagosTotal=pagos
+    .filter(p=>new Date(p.fecha||0).getTime()>=inicio)
+    .reduce((s,p)=>s+Number(p.importe||0),0);
+  return {credito,cargos,cargosTotal,pagosTotal,saldo:Math.max(0,cargosTotal-pagosTotal)};
+}
+
+function renderCuentas(empleados){
+  const selector=document.getElementById("empleadoPago");
+  if(!selector) return;
+  const anterior=selector.value;
+  selector.innerHTML='<option value="">Selecciona un empleado</option>'+empleados.map(e=>
+    '<option value="'+escapar(e.nombre)+'">'+escapar(e.nombre)+'</option>'
+  ).join("");
+  if(empleados.some(e=>e.nombre===anterior)) selector.value=anterior;
+
+  const saldos=empleados.map(e=>({nombre:e.nombre,...calcularSaldoEmpleado(e.nombre)}));
+  document.getElementById("listaSaldos").innerHTML=saldos.map(e=>`
+    <p><strong>${escapar(e.nombre)}</strong><br>
+      <span class="small">Saldo pendiente</span><br>
+      <strong style="font-size:19px;color:${e.saldo>0?"#f0c56f":"#8ee0a5"}">$ ${e.saldo.toFixed(2)}</strong>
+      <span class="status ${e.saldo>0?"pending":"active"}">${e.saldo>0?"PENDIENTE":"AL CORRIENTE"}</span>
+    </p>
+  `).join("") || "<p class='small'>No hay empleados registrados.</p>";
+  if(selector.value) mostrarCuentaSeleccionada();
+}
+
+function mostrarCuentaSeleccionada(){
+  const nombre=document.getElementById("empleadoPago").value;
+  const resumen=document.getElementById("resumenCuenta");
+  const historial=document.getElementById("historialEmpleado");
+  if(!nombre){
+    resumen.innerHTML='<span class="info-mark">i</span><div><strong>Consulta una cuenta</strong><p>Selecciona un empleado para conocer su saldo pendiente.</p></div>';
+    historial.innerHTML='<p class="small" style="padding:14px">Selecciona un empleado para consultar su historial.</p>';
+    return;
+  }
+  const estado=calcularSaldoEmpleado(nombre);
+  resumen.innerHTML=`<span class="info-mark">＄</span><div><strong>${escapar(nombre)} · Saldo pendiente: $ ${estado.saldo.toFixed(2)}</strong><p>Compras autorizadas del ciclo: $ ${estado.cargosTotal.toFixed(2)} · Pagos del ciclo: $ ${estado.pagosTotal.toFixed(2)}. Al liquidar el total se abre un nuevo ciclo y el historial anterior se conserva.</p></div>`;
+
+  const credito=estado.credito;
+  const pagos=Array.isArray(credito.pagos)?credito.pagos:[];
+  const movimientos=[
+    ...compras.filter(c=>idEmpleado(c.nombre||"")===idEmpleado(nombre)).map(c=>({
+      fecha:c.fechaAutorizacion||c.fecha,
+      tipo:"compra",
+      descripcion:c.descripcion||"Compra",
+      importe:Number(c.importe||0),
+      estado:c.estado
+    })),
+    ...pagos.map(p=>({
+      fecha:p.fecha,
+      tipo:p.tipo==="total"?"liquidacion":"abono",
+      descripcion:p.tipo==="total"?"Pago total / inicio de nuevo ciclo":"Abono parcial",
+      importe:Number(p.importe||0),
+      registradoPor:p.registradoPor||"Usuario autorizado",
+      saldoRestante:Number(p.saldoRestante||0)
+    }))
+  ].sort((a,b)=>new Date(b.fecha||0)-new Date(a.fecha||0));
+
+  historial.innerHTML=movimientos.length?`
+    <table><thead><tr><th>Fecha</th><th>Movimiento</th><th>Importe</th><th>Detalle / estado</th></tr></thead><tbody>
+    ${movimientos.map(m=>`<tr>
+      <td>${m.fecha?escapar(new Date(m.fecha).toLocaleString("es-MX")):"—"}</td>
+      <td>${m.tipo==="compra"?"COMPRA":m.tipo==="liquidacion"?"PAGO TOTAL":"ABONO"}</td>
+      <td>${m.tipo==="compra"?"+":"−"}$ ${m.importe.toFixed(2)}</td>
+      <td>${m.tipo==="compra"?escapar(m.descripcion)+" · "+String(m.estado||"").toUpperCase():escapar(m.descripcion)+" · Saldo restante: $ "+m.saldoRestante.toFixed(2)+" · Registró: "+escapar(m.registradoPor)}</td>
+    </tr>`).join("")}
+    </tbody></table>`:"<p class='small' style='padding:14px'>Este empleado todavía no tiene movimientos registrados.</p>";
+}
+
+async function registrarPago(){
+  if(rolActual!=="Administrador" && rolActual!=="Supervisora"){
+    alert("Solo administración o supervisión pueden registrar pagos.");
+    return;
+  }
+  const nombre=document.getElementById("empleadoPago").value;
+  const importe=Number(document.getElementById("importePago").value);
+  if(!nombre || !Number.isFinite(importe) || importe<=0){
+    mensaje("mensajePago","Selecciona un empleado e indica un importe válido.","error");
+    return;
+  }
+  try{
+    await actualizar();
+    const creditoInicial=obtenerCreditoEmpleado(nombre);
+    const ref=db.collection("creditos").doc(creditoInicial.id);
+    const fecha=new Date().toISOString();
+    const usuario=auth.currentUser;
+    await db.runTransaction(async tx=>{
+      const snap=await tx.get(ref);
+      const data=snap.exists?snap.data():{};
+      const estado=calcularSaldoEmpleado(nombre,{...data,id:creditoInicial.id});
+      const saldo=estado.saldo;
+      if(saldo<=0) throw new Error("SIN_SALDO");
+      if(importe>saldo+0.009) throw new Error("PAGO_EXCEDE_SALDO");
+      const total=Math.abs(importe-saldo)<0.01;
+      const restante=Math.max(0,Number((saldo-importe).toFixed(2)));
+      const pago={
+        importe:Number(importe.toFixed(2)),
+        fecha:fecha,
+        tipo:total?"total":"abono",
+        saldoAnterior:Number(saldo.toFixed(2)),
+        saldoRestante:restante,
+        periodoInicio:data.inicioCiclo||null,
+        registradoPor:usuario?.email||rolActual,
+        registradoPorRol:rolActual,
+        registradoPorUid:usuario?.uid||null
+      };
+      const cambios={
+        nombre:nombre,
+        pagos:firebase.firestore.FieldValue.arrayUnion(pago),
+        saldoActual:restante,
+        ultimoPago:fecha
+      };
+      if(total){
+        cambios.inicioCiclo=fecha;
+        cambios.creditoLleno=false;
+      }
+      tx.set(ref,cambios,{merge:true});
+    });
+    document.getElementById("importePago").value="";
+    mensaje("mensajePago","Pago registrado. "+(Math.abs(importe-calcularSaldoEmpleado(nombre).saldo)<0.01?"":"")+"El historial del empleado se actualizó correctamente.","success");
+    await actualizar();
+    document.getElementById("empleadoPago").value=nombre;
+    mostrarCuentaSeleccionada();
+    alert("Movimiento de pago guardado correctamente. El historial anterior se conserva.");
+  }catch(error){
+    console.error("Error al registrar pago:",error);
+    const texto=error.message==="SIN_SALDO"?"Este empleado no tiene saldo pendiente.":error.message==="PAGO_EXCEDE_SALDO"?"El importe supera el saldo pendiente. Revisa el saldo e intenta nuevamente.":"No se pudo registrar el pago. Verifica los permisos de Firestore.";
+    mensaje("mensajePago",texto,"error");
   }
 }
 
