@@ -3,71 +3,70 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crédito Chicano</title>
+
 <style>
 :root {
   --bg:#090909;
   --panel:#171717;
   --red:#c51f2b;
   --gold:#d6ad55;
-  --text:#f5f5f5;
+  --white:#f5f5f5;
   --muted:#aaa;
 }
 *{box-sizing:border-box}
 body{
-  margin:0;background:var(--bg);color:var(--text);
+  margin:0;background:var(--bg);color:var(--white);
   font-family:Arial,sans-serif;
 }
 header{
   background:#111;border-bottom:2px solid var(--gold);
-  padding:22px 16px;text-align:center;
+  padding:24px 15px;text-align:center;
 }
-.logo{
-  font-size:30px;font-weight:900;letter-spacing:3px;
-  color:var(--gold);
-}
-header p{margin:7px 0 0;color:#ddd;font-size:12px;letter-spacing:2px}
+.logo{font-size:30px;font-weight:900;letter-spacing:3px;color:var(--gold)}
+header p{font-size:12px;letter-spacing:2px;color:#ddd}
 main{max-width:1050px;margin:auto;padding:20px}
-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+nav{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:20px}
 button{
   border:0;border-radius:7px;padding:12px 16px;
-  background:var(--red);color:white;font-weight:bold;
-  cursor:pointer;
+  background:var(--red);color:white;font-weight:bold;cursor:pointer;
 }
 button.secondary{background:#333}
 button.gold{background:var(--gold);color:#111}
-button:disabled{opacity:.45;cursor:not-allowed}
+button:disabled{opacity:.5;cursor:not-allowed}
 .panel{
   background:var(--panel);border:1px solid #333;
   border-radius:12px;padding:20px;margin-bottom:18px;
 }
 h2{color:var(--gold);margin-top:0}
 label{display:block;margin:13px 0 6px;color:#ddd;font-size:14px}
-input,select,textarea{
+input,select{
   width:100%;padding:13px;border-radius:7px;
-  border:1px solid #444;background:#0c0c0c;
-  color:white;font-size:16px;
+  border:1px solid #444;background:#0c0c0c;color:white;font-size:16px;
 }
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
 .stat{background:#101010;padding:17px;border-radius:9px;border-left:3px solid var(--gold)}
 .stat strong{display:block;font-size:25px;margin-top:8px}
 .small{font-size:12px;color:var(--muted)}
+.notice{padding:13px;background:#251b0c;border:1px solid #6d5425;border-radius:8px;color:#f5d68c;margin-bottom:15px}
 .status{font-size:12px;font-weight:bold;padding:5px 8px;border-radius:5px;display:inline-block}
 .pending{background:#5c461b;color:#ffe09a}
 .approved{background:#174a2a;color:#9af0b4}
-.rejected{background:#572027;color:#ffadb5}
-.full{background:#572027;color:#ffadb5}
-table{width:100%;border-collapse:collapse;min-width:580px}
+.rejected,.full{background:#572027;color:#ffadb5}
+.active{background:#174a2a;color:#9af0b4}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:600px}
 th,td{padding:12px;text-align:left;border-bottom:1px solid #333;font-size:13px}
 th{color:var(--gold)}
-.table-wrap{overflow-x:auto}
 .hidden{display:none!important}
-.notice{padding:13px;background:#251b0c;border:1px solid #6d5425;border-radius:8px;color:#f5d68c;margin-bottom:15px}
-.danger{background:#3a1115;border:1px solid #82232d;padding:13px;border-radius:8px;color:#ffb8bd}
+.message{padding:12px;border-radius:7px;margin-top:12px;display:none}
+.error{background:#45151b;color:#ffb8bd}
+.success{background:#174a2a;color:#b2f5c6}
 footer{text-align:center;color:#777;padding:20px;font-size:12px}
 </style>
 </head>
+
 <body>
 <header>
   <div class="logo">EL CHICANO</div>
@@ -75,183 +74,387 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 </header>
 
 <main>
-  <nav>
-    <button onclick="showPage('empleado')">Registrar compra</button>
-    <button class="secondary" onclick="showPage('supervisora')">Supervisora</button>
-  </nav>
+<nav>
+  <button onclick="showPage('empleado')">Registrar compra</button>
+  <button class="secondary" onclick="showPage('supervisora')">Supervisora</button>
+</nav>
 
-  <section id="empleado">
-    <div class="panel">
-      <h2>Registro de compra</h2>
-      <div class="notice">Las compras registradas quedan pendientes hasta que la supervisora las valide.</div>
+<section id="empleado">
+  <div class="panel">
+    <h2>Registrar compra a crédito</h2>
+    <div class="notice">
+      Todas las compras requieren autorización de la supervisora.
+    </div>
+
+    <label>Nombre del empleado</label>
+    <input id="nombre" placeholder="Escribe tu nombre">
+
+    <label>Descripción de la compra</label>
+    <input id="descripcion" placeholder="Productos que llevaste">
+
+    <label>Importe de la compra ($)</label>
+    <input id="importe" type="number" min="0.01" step="0.01" placeholder="0.00">
+
+    <button id="btnRegistrar" style="width:100%;margin-top:18px" onclick="registrar()">
+      REGISTRAR COMPRA
+    </button>
+    <div id="mensajeEmpleado" class="message"></div>
+    <p class="small">Tu compra quedará pendiente hasta ser validada.</p>
+  </div>
+</section>
+
+<section id="supervisora" class="hidden">
+  <div id="login" class="panel">
+    <h2>Acceso de supervisora</h2>
+    <label>Correo electrónico</label>
+    <input id="correo" type="email" placeholder="Correo registrado en Firebase">
+    <label>Contraseña</label>
+    <input id="clave" type="password" placeholder="Contraseña">
+    <button onclick="entrar()">INICIAR SESIÓN</button>
+    <div id="mensajeLogin" class="message"></div>
+  </div>
+
+  <div id="panelAdmin" class="hidden">
+    <div class="grid">
+      <div class="stat">Pendientes<strong id="pendientes">0</strong></div>
+      <div class="stat">Compras autorizadas<strong id="autorizadas">$0.00</strong></div>
+      <div class="stat">Movimientos<strong id="total">0</strong></div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h2>Control de crédito</h2>
       <label>Nombre del empleado</label>
-      <input id="nombre" placeholder="Escribe tu nombre">
-      <label>Descripción de la compra</label>
-      <input id="descripcion" placeholder="¿Qué productos llevaste?">
-      <label>Importe de la compra ($)</label>
-      <input id="importe" type="number" min="0.01" step="0.01" placeholder="0.00">
-      <button style="width:100%;margin-top:18px" onclick="registrar()">REGISTRAR COMPRA</button>
-      <p class="small">El movimiento quedará pendiente de autorización.</p>
+      <input id="empleadoControl" placeholder="Nombre del empleado">
+      <label>Estado del crédito</label>
+      <select id="estadoCredito">
+        <option value="activo">Crédito activo</option>
+        <option value="lleno">Crédito lleno</option>
+      </select>
+      <button class="gold" onclick="guardarCredito()">GUARDAR ESTADO</button>
+      <div id="listaCreditos"></div>
     </div>
+
     <div class="panel">
-      <h2>Estado de crédito</h2>
-      <div id="estadoGeneral">Consulta con la supervisora para conocer el estado de tu crédito.</div>
+      <h2>Validación de compras</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Empleado</th>
+              <th>Compra</th>
+              <th>Importe</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="movimientos"></tbody>
+        </table>
+      </div>
     </div>
-  </section>
 
-  <section id="supervisora" class="hidden">
-    <div id="login" class="panel">
-      <h2>Acceso de supervisora</h2>
-      <label>Contraseña</label>
-      <input id="clave" type="password" placeholder="Contraseña">
-      <button onclick="entrar()">ENTRAR</button>
-      <p class="small">Acceso de demostración. Configuraremos la autenticación segura antes de publicar.</p>
+    <div class="panel">
+      <h2>Respaldo de información</h2>
+      <p class="small">Descarga una copia de las compras y los estados de crédito.</p>
+      <button class="gold" onclick="respaldo()">DESCARGAR RESPALDO JSON</button>
     </div>
 
-    <div id="panelAdmin" class="hidden">
-      <div class="grid">
-        <div class="stat">Movimientos pendientes<strong id="pendientes">0</strong></div>
-        <div class="stat">Compras autorizadas<strong id="autorizadas">$0.00</strong></div>
-        <div class="stat">Movimientos registrados<strong id="total">0</strong></div>
-      </div>
-
-      <div class="panel" style="margin-top:18px">
-        <h2>Control de crédito</h2>
-        <label>Empleado</label>
-        <input id="empleadoControl" placeholder="Nombre del empleado">
-        <button class="gold" onclick="cambiarCredito()">CAMBIAR ESTADO DE CRÉDITO</button>
-        <p class="small">Activa CRÉDITO LLENO para detener nuevas compras de ese empleado.</p>
-        <div id="listaCreditos"></div>
-      </div>
-
-      <div class="panel">
-        <h2>Validación de compras</h2>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Empleado</th><th>Compra</th><th>Importe</th><th>Estado</th><th>Acción</th></tr></thead>
-            <tbody id="movimientos"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="panel">
-        <h2>Respaldo de información</h2>
-        <button class="gold" onclick="respaldo()">DESCARGAR RESPALDO JSON</button>
-        <label>Restaurar respaldo JSON</label>
-        <input type="file" id="archivo" accept=".json">
-        <button class="secondary" onclick="restaurar()">RESTAURAR RESPALDO</button>
-      </div>
-      <button class="secondary" onclick="salir()">CERRAR SESIÓN</button>
-    </div>
-  </section>
+    <button class="secondary" onclick="salir()">CERRAR SESIÓN</button>
+  </div>
+</section>
 </main>
-<footer>MINI SÚPER Y DEPÓSITO EL CHICANO · SISTEMA DE CRÉDITO</footer>
+
+<footer>MINI SÚPER Y DEPÓSITO EL CHICANO</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
 <script>
-const CLAVE_DEMO = "Chicano2026";
-let compras = JSON.parse(localStorage.getItem("cc_compras") || "[]");
-let creditos = JSON.parse(localStorage.getItem("cc_creditos") || "{}");
+const firebaseConfig = {
+  apiKey: "AIzaSyB--pFn68ZIwN76o1QWHpN_oJwcAAgUqmk",
+  authDomain: "credito-chicano.firebaseapp.com",
+  projectId: "credito-chicano",
+  storageBucket: "credito-chicano.firebasestorage.app",
+  messagingSenderId: "928426940977",
+  appId: "1:928426940977:web:f1c4ba3f122a55d8265310"
+};
 
-function guardar(){
-  localStorage.setItem("cc_compras",JSON.stringify(compras));
-  localStorage.setItem("cc_creditos",JSON.stringify(creditos));
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+const UID_SUPERVISORA = "foWXV2OHPjXaLyrV84eb8BzzesO2";
+
+let compras = [];
+let creditos = [];
+
+function mensaje(id,texto,tipo){
+  const el=document.getElementById(id);
+  el.textContent=texto;
+  el.className="message "+tipo;
+  el.style.display="block";
 }
+
+function ocultarMensaje(id){
+  const el=document.getElementById(id);
+  el.style.display="none";
+}
+
 function showPage(p){
   document.getElementById("empleado").classList.toggle("hidden",p!=="empleado");
   document.getElementById("supervisora").classList.toggle("hidden",p!=="supervisora");
 }
-function registrar(){
+
+function idEmpleado(nombre){
+  return nombre.normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"")
+    .toLowerCase().trim()
+    .replace(/[^a-z0-9]+/g,"_")
+    .replace(/^_+|_+$/g,"");
+}
+
+function escapar(valor){
+  return String(valor).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+auth.onAuthStateChanged(async user=>{
+  if(!user){
+    try{
+      await auth.signInAnonymously();
+    }catch(error){
+      console.error(error);
+      mensaje("mensajeEmpleado","No se pudo iniciar el acceso. Revisa la configuración de Firebase.","error");
+    }
+  }
+});
+
+async function registrar(){
+  ocultarMensaje("mensajeEmpleado");
+
   const nombre=document.getElementById("nombre").value.trim();
   const descripcion=document.getElementById("descripcion").value.trim();
   const importe=Number(document.getElementById("importe").value);
-  if(!nombre||!descripcion||!Number.isFinite(importe)||importe<=0){
-    alert("Completa todos los campos correctamente.");return;
+  const creditId=idEmpleado(nombre);
+
+  if(!nombre||!descripcion||!Number.isFinite(importe)||importe<=0||!creditId){
+    mensaje("mensajeEmpleado","Completa todos los campos correctamente.","error");
+    return;
   }
-  if(creditos[nombre.toLowerCase()]){
-    alert("Tu crédito está marcado como LLENO. Consulta con la supervisora.");return;
+
+  const user=auth.currentUser;
+  if(!user){
+    mensaje("mensajeEmpleado","Espera a que se conecte el sistema.","error");
+    return;
   }
-  compras.push({
-    id:Date.now().toString(),
-    nombre,descripcion,importe,
-    fecha:new Date().toISOString(),
-    estado:"pendiente"
-  });
-  guardar();
-  document.getElementById("nombre").value="";
-  document.getElementById("descripcion").value="";
-  document.getElementById("importe").value="";
-  alert("Compra registrada. Pendiente de validación.");
-}
-function entrar(){
-  if(document.getElementById("clave").value!==CLAVE_DEMO){
-    alert("Contraseña incorrecta.");return;
+  if(!user.isAnonymous){
+    mensaje("mensajeEmpleado","La supervisora debe cerrar sesión antes de registrar una compra como empleado.","error");
+    return;
   }
-  document.getElementById("login").classList.add("hidden");
-  document.getElementById("panelAdmin").classList.remove("hidden");
-  actualizar();
+
+  const boton=document.getElementById("btnRegistrar");
+  boton.disabled=true;
+
+  try{
+    const credito=await db.collection("creditos").doc(creditId).get();
+
+    if(credito.exists && credito.data().creditoLleno===true){
+      mensaje("mensajeEmpleado","Tu crédito está LLENO. Consulta con la supervisora.","error");
+      return;
+    }
+
+    await db.collection("compras").add({
+      nombre:nombre,
+      descripcion:descripcion,
+      importe:importe,
+      fecha:new Date().toISOString(),
+      estado:"pendiente",
+      creditId:creditId
+    });
+
+    document.getElementById("nombre").value="";
+    document.getElementById("descripcion").value="";
+    document.getElementById("importe").value="";
+
+    mensaje("mensajeEmpleado","Compra registrada correctamente. Está pendiente de autorización.","success");
+
+  }catch(error){
+    console.error(error);
+    mensaje("mensajeEmpleado","No se pudo registrar. Verifica tu conexión y las reglas de Firestore.","error");
+  }finally{
+    boton.disabled=false;
+  }
 }
-function salir(){
-  document.getElementById("panelAdmin").classList.add("hidden");
-  document.getElementById("login").classList.remove("hidden");
-  document.getElementById("clave").value="";
+
+async function entrar(){
+  ocultarMensaje("mensajeLogin");
+
+  const correo=document.getElementById("correo").value.trim();
+  const clave=document.getElementById("clave").value;
+
+  if(!correo||!clave){
+    mensaje("mensajeLogin","Escribe el correo y la contraseña.","error");
+    return;
+  }
+
+  try{
+    const cred=await auth.signInWithEmailAndPassword(correo,clave);
+
+    if(cred.user.uid!==UID_SUPERVISORA){
+      await auth.signOut();
+      await auth.signInAnonymously();
+      mensaje("mensajeLogin","Esta cuenta no tiene autorización de supervisora.","error");
+      return;
+    }
+
+    const perfil=await db.collection("usuarios").doc(cred.user.uid).get();
+
+    if(!perfil.exists || perfil.data().rol!=="Supervisora" || perfil.data().activo!==true){
+      await auth.signOut();
+      await auth.signInAnonymously();
+      mensaje("mensajeLogin","El perfil de supervisora no está autorizado.","error");
+      return;
+    }
+
+    document.getElementById("login").classList.add("hidden");
+    document.getElementById("panelAdmin").classList.remove("hidden");
+
+    await actualizar();
+
+  }catch(error){
+    console.error(error);
+    mensaje("mensajeLogin","No se pudo iniciar sesión. Revisa el correo y la contraseña.","error");
+  }
 }
-function cambiarCredito(){
+
+async function actualizar(){
+  try{
+    const [comprasSnap,creditosSnap]=await Promise.all([
+      db.collection("compras").orderBy("fecha","desc").get(),
+      db.collection("creditos").get()
+    ]);
+
+    compras=comprasSnap.docs.map(d=>({id:d.id,...d.data()}));
+    creditos=creditosSnap.docs.map(d=>({id:d.id,...d.data()}));
+
+    const pendientes=compras.filter(c=>c.estado==="pendiente").length;
+    const autorizadas=compras
+      .filter(c=>c.estado==="autorizada")
+      .reduce((s,c)=>s+Number(c.importe||0),0);
+
+    document.getElementById("pendientes").textContent=pendientes;
+    document.getElementById("autorizadas").textContent="$"+autorizadas.toFixed(2);
+    document.getElementById("total").textContent=compras.length;
+
+    document.getElementById("movimientos").innerHTML=compras.map(c=>{
+      const estado=c.estado==="pendiente"?"pending":
+        c.estado==="autorizada"?"approved":"rejected";
+      const texto=c.estado==="pendiente"?"PENDIENTE":
+        c.estado==="autorizada"?"AUTORIZADA":"RECHAZADA";
+
+      return `<tr>
+        <td>${escapar(c.nombre)}<br><span class="small">${escapar(new Date(c.fecha).toLocaleString("es-MX"))}</span></td>
+        <td>${escapar(c.descripcion)}</td>
+        <td>$${Number(c.importe).toFixed(2)}</td>
+        <td><span class="status ${estado}">${texto}</span></td>
+        <td>${c.estado==="pendiente"?
+          `<button class="gold" onclick="validar('${c.id}','autorizada')">Autorizar</button>
+           <button class="secondary" onclick="validar('${c.id}','rechazada')">Rechazar</button>`:"—"}
+        </td>
+      </tr>`;
+    }).join("") || "<tr><td colspan='5'>Todavía no hay compras registradas.</td></tr>";
+
+    document.getElementById("listaCreditos").innerHTML=
+      creditos.map(c=>`
+        <p>${escapar(c.nombre||c.id)} —
+        <span class="status ${c.creditoLleno?"full":"active"}">
+        ${c.creditoLleno?"CRÉDITO LLENO":"ACTIVO"}
+        </span></p>
+      `).join("") || "<p class='small'>Todavía no hay estados de crédito configurados.</p>";
+
+  }catch(error){
+    console.error(error);
+    alert("No se pudieron cargar los datos. Revisa las reglas de Firestore.");
+  }
+}
+
+async function validar(id,estado){
+  if(!confirm("¿Confirmas esta acción?"))return;
+
+  try{
+    await db.collection("compras").doc(id).update({estado:estado});
+    await actualizar();
+  }catch(error){
+    console.error(error);
+    alert("No se pudo actualizar la compra.");
+  }
+}
+
+async function guardarCredito(){
   const nombre=document.getElementById("empleadoControl").value.trim();
-  if(!nombre){alert("Escribe el nombre del empleado.");return;}
-  const key=nombre.toLowerCase();
-  creditos[key]=!creditos[key];
-  guardar();actualizar();
-  document.getElementById("empleadoControl").value="";
+  const estado=document.getElementById("estadoCredito").value;
+  const creditId=idEmpleado(nombre);
+
+  if(!nombre||!creditId){
+    alert("Escribe el nombre del empleado.");
+    return;
+  }
+
+  try{
+    await db.collection("creditos").doc(creditId).set({
+      nombre:nombre,
+      creditoLleno:estado==="lleno"
+    },{merge:true});
+
+    document.getElementById("empleadoControl").value="";
+    await actualizar();
+    alert("Estado de crédito guardado correctamente.");
+  }catch(error){
+    console.error(error);
+    alert("No se pudo guardar el estado del crédito.");
+  }
 }
-function validar(id,estado){
-  const compra=compras.find(c=>c.id===id);
-  if(!compra)return;
-  compra.estado=estado;
-  guardar();actualizar();
+
+async function respaldo(){
+  try{
+    const [comprasSnap,creditosSnap]=await Promise.all([
+      db.collection("compras").get(),
+      db.collection("creditos").get()
+    ]);
+
+    const datos={
+      fechaRespaldo:new Date().toISOString(),
+      compras:comprasSnap.docs.map(d=>({id:d.id,...d.data()})),
+      creditos:creditosSnap.docs.map(d=>({id:d.id,...d.data()}))
+    };
+
+    const blob=new Blob([JSON.stringify(datos,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url;
+    a.download="respaldo-credito-chicano.json";
+    a.click();
+    URL.revokeObjectURL(url);
+
+  }catch(error){
+    console.error(error);
+    alert("No se pudo generar el respaldo.");
+  }
 }
-function actualizar(){
-  const pendientes=compras.filter(c=>c.estado==="pendiente").length;
-  const aprobadas=compras.filter(c=>c.estado==="autorizada").reduce((s,c)=>s+c.importe,0);
-  document.getElementById("pendientes").textContent=pendientes;
-  document.getElementById("autorizadas").textContent="$"+aprobadas.toFixed(2);
-  document.getElementById("total").textContent=compras.length;
-  document.getElementById("movimientos").innerHTML=compras.map(c=>{
-    const estado=c.estado==="pendiente"?"pending":c.estado==="autorizada"?"approved":"rejected";
-    const texto=c.estado==="pendiente"?"PENDIENTE":c.estado==="autorizada"?"AUTORIZADA":"RECHAZADA";
-    return `<tr>
-      <td>${esc(c.nombre)}<br><span class="small">${new Date(c.fecha).toLocaleString("es-MX")}</span></td>
-      <td>${esc(c.descripcion)}</td><td>$${c.importe.toFixed(2)}</td>
-      <td><span class="status ${estado}">${texto}</span></td>
-      <td>${c.estado==="pendiente"?`<button class="gold" onclick="validar('${c.id}','autorizada')">Autorizar</button> <button class="secondary" onclick="validar('${c.id}','rechazada')">Rechazar</button>`:"—"}</td>
-    </tr>`;
-  }).join("");
-  const nombres=Object.keys(creditos);
-  document.getElementById("listaCreditos").innerHTML=nombres.length?
-    nombres.map(n=>`<p>${esc(n)} — <span class="status full">${creditos[n]?"CRÉDITO LLENO":"ACTIVO"}</span></p>`).join(""):"<p class='small'>Todavía no hay estados configurados.</p>";
-  document.getElementById("estadoGeneral").textContent="Las compras requieren validación de la supervisora.";
-}
-function respaldo(){
-  const blob=new Blob([JSON.stringify({compras,creditos},null,2)],{type:"application/json"});
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);a.download="respaldo-credito-chicano.json";a.click();
-  URL.revokeObjectURL(a.href);
-}
-function restaurar(){
-  const file=document.getElementById("archivo").files[0];
-  if(!file){alert("Selecciona un archivo JSON.");return;}
-  const reader=new FileReader();
-  reader.onload=()=>{
-    try{
-      const data=JSON.parse(reader.result);
-      if(!Array.isArray(data.compras)||typeof data.creditos!=="object"||!data.creditos)throw Error();
-      if(!confirm("La restauración reemplazará los datos actuales de este navegador. ¿Continuar?"))return;
-      compras=data.compras;creditos=data.creditos;guardar();actualizar();
-      alert("Respaldo restaurado.");
-    }catch(e){alert("El archivo no es un respaldo válido.");}
-  };
-  reader.readAsText(file);
-}
-function esc(s){
-  return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function salir(){
+  try{
+    await auth.signOut();
+    document.getElementById("panelAdmin").classList.add("hidden");
+    document.getElementById("login").classList.remove("hidden");
+    document.getElementById("clave").value="";
+    await auth.signInAnonymously();
+    showPage("empleado");
+  }catch(error){
+    alert("No se pudo cerrar la sesión correctamente.");
+  }
 }
 </script>
 </body>
