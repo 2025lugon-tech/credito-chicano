@@ -450,7 +450,14 @@ async function actualizar(){
       if(nombre && clave && !empleadosMap.has(clave))
         empleadosMap.set(clave,{nombre:nombre,empleadoDocId:null,creditDocId:c.id});
     });
-    const empleados=[...empleadosMap.values()];
+    // También recuperar nombres que ya tienen compras, aunque el registro de empleado
+    // se haya guardado anteriormente con otro ID o falte su ficha.
+    compras.forEach(c=>{
+      const nombre=String(c.nombre||"").trim(), clave=idEmpleado(nombre);
+      if(nombre && clave && !empleadosMap.has(clave))
+        empleadosMap.set(clave,{nombre:nombre,empleadoDocId:null,creditDocId:creditos.find(x=>x.id===clave || idEmpleado(x.nombre||x.id)===clave)?.id || clave});
+    });
+    const empleados=[...empleadosMap.values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
     document.getElementById("listaEmpleados").innerHTML = empleados.map(e=>
       `<div class="employee-row">
         <div class="employee-info"><strong>${escapar(e.nombre)}</strong><span class="status active">REGISTRADO</span></div>
@@ -459,10 +466,13 @@ async function actualizar(){
     ).join("") || "<p class='small'>Aún no hay empleados registrados.</p>";
     const selector=document.getElementById("empleadoControl");
     const seleccionado=selector.value;
-    selector.innerHTML='<option value="">'+(empleados.length?'Selecciona un empleado':'Primero registra un empleado')+'</option>'+empleados.map(e=>
+    selector.innerHTML='<option value="">'+(empleados.length?'Selecciona un empleado':'No hay empleados cargados')+'</option>'+empleados.map(e=>
       `<option value="${escapar(e.nombre)}">${escapar(e.nombre)}</option>`
     ).join("");
-    selector.disabled = empleados.length===0;
+    // Mantener el selector habilitado para que no quede bloqueado por una carga vacía.
+    selector.disabled = false;
+    selector.style.pointerEvents="auto";
+    selector.style.opacity="1";
     if(empleados.some(e=>e.nombre===seleccionado)) selector.value=seleccionado;
     const autorizadas=compras
       .filter(c=>c.estado==="autorizada")
@@ -597,12 +607,14 @@ async function guardarCredito(){
   const creditId=idEmpleado(nombre);
 
   if(!nombre||!creditId){
-    alert("Escribe el nombre del empleado.");
+    alert("Selecciona un empleado de la lista.");
     return;
   }
 
   try{
-    await db.collection("creditos").doc(creditId).set({
+    const empleado=await db.collection("empleados").where("nombre","==",nombre).limit(1).get();
+    const creditDocId=creditos.find(c=>c.id===creditId || idEmpleado(c.nombre||c.id)===creditId)?.id || creditId;
+    await db.collection("creditos").doc(creditDocId).set({
       nombre:nombre,
       creditoLleno:estado==="lleno"
     },{merge:true});
