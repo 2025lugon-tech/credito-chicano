@@ -708,11 +708,6 @@ async function entrar(rolEsperado){
     document.getElementById("loginAdmin").classList.add("hidden");
     document.getElementById("loginSuper").classList.add("hidden");
     document.getElementById("panelAdmin").classList.remove("hidden");
-    document.querySelector("#panelAdmin h2")?.remove();
-    const encabezado = document.createElement("h2");
-    encabezado.textContent = rol === "Administrador" ? "Panel de Administrador" : "Panel de Supervisora";
-    document.getElementById("panelAdmin").prepend(encabezado);
-    encabezado.remove();
     document.getElementById("tituloPanel").textContent = rol === "Administrador" ? "Administración general" : "Supervisión operativa";
     document.getElementById("subtituloPanel").textContent = rol === "Administrador"
       ? "Control integral del personal, créditos, autorizaciones y seguridad."
