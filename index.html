@@ -965,7 +965,7 @@ function calcularSaldoEmpleado(nombre, creditoData){
   const pagos=Array.isArray(credito.pagos)?credito.pagos:[];
   const cargosTotal=cargos.reduce((s,c)=>s+Number(c.importe||0),0);
   const pagosTotal=pagos
-    .filter(p=>new Date(p.fecha||0).getTime()>=inicio)
+    .filter(p=>p.tipo!=="total" && new Date(p.fecha||0).getTime()>=inicio)
     .reduce((s,p)=>s+Number(p.importe||0),0);
   return {credito,cargos,cargosTotal,pagosTotal,saldo:Math.max(0,cargosTotal-pagosTotal)};
 }
@@ -1050,7 +1050,7 @@ async function registrarPago(){
     const ref=db.collection("creditos").doc(creditoInicial.id);
     const fecha=new Date().toISOString();
     const usuario=auth.currentUser;
-    await db.runTransaction(async tx=>{
+    const resultado=await db.runTransaction(async tx=>{
       const snap=await tx.get(ref);
       const data=snap.exists?snap.data():{};
       const estado=calcularSaldoEmpleado(nombre,{...data,id:creditoInicial.id});
@@ -1081,9 +1081,12 @@ async function registrarPago(){
         cambios.creditoLleno=false;
       }
       tx.set(ref,cambios,{merge:true});
+      return {total:total,restante:restante};
     });
     document.getElementById("importePago").value="";
-    mensaje("mensajePago","Pago registrado. "+(Math.abs(importe-calcularSaldoEmpleado(nombre).saldo)<0.01?"":"")+"El historial del empleado se actualizó correctamente.","success");
+    mensaje("mensajePago",resultado.total
+      ?"Cuenta liquidada. El crédito se reinició y quedó disponible para un nuevo ciclo."
+      :"Abono registrado. Saldo restante: $ "+resultado.restante.toFixed(2)+".","success");
     await actualizar();
     document.getElementById("empleadoPago").value=nombre;
     mostrarCuentaSeleccionada();
