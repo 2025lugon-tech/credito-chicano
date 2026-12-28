@@ -108,6 +108,194 @@ footer{text-align:center;color:#9b8c78;padding:25px;font-size:11px;letter-spacin
   background:#171717;
 }
 
+
+/* ===== Identidad visual premium El Chicano ===== */
+:root{
+  --bg:#080808;--panel:#151313;--red:#b51220;--gold:#d8b15c;
+  --white:#f7f3eb;--muted:#b8ada0;--line:#3a2b25;
+}
+body{
+  min-height:100vh;
+  background:
+    radial-gradient(ellipse at 50% -15%,rgba(151,24,35,.22),transparent 42%),
+    linear-gradient(180deg,#090909 0%,#0d0b0b 55%,#080808 100%);
+  color:var(--white);
+}
+header{
+  padding:48px 18px 42px;
+  border-bottom:1px solid #80602d;
+  background:
+    linear-gradient(115deg,rgba(0,0,0,.96),rgba(49,9,13,.94),rgba(0,0,0,.98)),
+    radial-gradient(circle at center,#50151b,transparent 70%);
+  box-shadow:0 14px 45px #0009;
+}
+.logo{
+  font-size:clamp(36px,6vw,58px);
+  letter-spacing:8px;
+  font-weight:950;
+  color:#e2bd70;
+  text-shadow:0 3px 0 #5d3515,0 0 28px #c18c3c55;
+}
+header p{
+  margin-top:14px;
+  font-size:11px;
+  letter-spacing:4px;
+  font-weight:700;
+  color:#e8d9bd;
+}
+main{max-width:1120px;padding:34px 22px 55px}
+nav{
+  justify-content:center;
+  gap:12px;
+  margin:0 auto 28px;
+  padding:13px;
+  border:1px solid #49372c;
+  border-radius:16px;
+  background:linear-gradient(135deg,#191515,#0d0c0c);
+  box-shadow:0 12px 35px #0008;
+}
+nav button{
+  min-width:190px;
+  min-height:48px;
+  border:1px solid #8f2630;
+  background:linear-gradient(135deg,#a91625,#650d17);
+  box-shadow:inset 0 1px #ffffff20,0 5px 15px #0007;
+}
+nav button.gold{
+  color:#21170a;
+  border:1px solid #f0d28c;
+  background:linear-gradient(135deg,#f0d48d,#b98737);
+}
+.panel{
+  padding:clamp(20px,3vw,30px);
+  border:1px solid #46362b;
+  border-radius:18px;
+  background:linear-gradient(145deg,rgba(31,26,24,.98),rgba(14,13,13,.99) 72%);
+  box-shadow:0 18px 45px #0008,inset 0 1px #ffffff0a;
+}
+#empleado>.panel{
+  max-width:760px;
+  margin:24px auto 30px;
+  padding:clamp(24px,4vw,42px);
+  border-color:#70512e;
+  box-shadow:0 22px 60px #000a,0 0 0 1px #d8b15c12,inset 0 1px #ffffff12;
+}
+h2{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  color:#e3bd70;
+  font-size:clamp(20px,3vw,25px);
+  letter-spacing:.4px;
+  padding-bottom:16px;
+  border-bottom:1px solid #62472b;
+}
+#empleado h2:before{
+  content:"";
+  display:block;
+  width:5px;height:27px;
+  border-radius:5px;
+  background:linear-gradient(#f0d58e,#9e171f);
+}
+.notice{
+  padding:16px 18px;
+  border:1px solid #795a2e;
+  border-left:4px solid var(--gold);
+  border-radius:10px;
+  background:linear-gradient(100deg,#30220f,#1c1711);
+  color:#f5dda7;
+  line-height:1.5;
+}
+label{
+  margin:20px 0 8px;
+  color:#e8d9c5;
+  font-size:13px;
+  font-weight:700;
+  letter-spacing:.35px;
+}
+input,select{
+  min-height:50px;
+  padding:14px 15px;
+  border:1px solid #55443a;
+  border-radius:10px;
+  background:#090909;
+  color:#fff;
+  box-shadow:inset 0 2px 8px #0008;
+}
+input::placeholder{color:#81776e}
+input:focus,select:focus{
+  outline:none;
+  border-color:#d8b15c;
+  box-shadow:0 0 0 3px #d8b15c24, inset 0 2px 8px #0008;
+}
+button{
+  min-height:43px;
+  border:1px solid #a52a34;
+  background:linear-gradient(135deg,#c51f2b,#7e111b);
+  box-shadow:0 6px 16px #0006,inset 0 1px #ffffff20;
+  font-weight:800;
+}
+button.gold{
+  border:1px solid #f0d28c;
+  background:linear-gradient(135deg,#f0d48d,#b98737);
+  color:#21170a;
+}
+button.secondary{border:1px solid #55463b;background:linear-gradient(135deg,#39312c,#211d1a)}
+button.danger{border:1px solid #d34b55;background:linear-gradient(135deg,#a51d29,#641019)}
+button:hover{filter:brightness(1.14);transform:translateY(-2px);box-shadow:0 9px 22px #0009}
+#btnRegistrar{
+  min-height:56px;
+  margin-top:24px!important;
+  font-size:15px;
+  letter-spacing:1px;
+  border:1px solid #e5b85e;
+  background:linear-gradient(100deg,#a60f1d,#d02a32 48%,#86111c);
+  box-shadow:0 9px 25px #8b101c45,inset 0 1px #ffffff30;
+}
+#estadoListaEmpleados{margin-top:9px;color:#bda982}
+.stat{
+  padding:22px;
+  border:1px solid #4b392b;
+  border-left:4px solid #d8b15c;
+  border-radius:14px;
+  background:linear-gradient(145deg,#211a16,#100f0e);
+  box-shadow:0 10px 25px #0006;
+  color:#c9bba8;
+  font-size:13px;
+  font-weight:700;
+}
+.stat strong{font-size:30px;color:#f3d48f}
+.employee-row{
+  padding:16px;
+  border:1px solid #44352b;
+  border-radius:12px;
+  background:linear-gradient(110deg,#1d1916,#100f0e);
+}
+.table-wrap{border:1px solid #4b392b;border-radius:12px;overflow-x:auto}
+table{min-width:650px}
+th{padding:15px;background:#2a1b17;color:#e5c47f}
+td{padding:14px;border-bottom:1px solid #332923}
+.status{padding:6px 10px;border-radius:20px;letter-spacing:.4px}
+footer{
+  border-top:1px solid #392a22;
+  background:#090808;
+  color:#b39a70;
+  padding:28px 15px;
+  letter-spacing:2px;
+}
+@media(max-width:650px){
+  header{padding:36px 14px}
+  .logo{letter-spacing:5px}
+  header p{letter-spacing:2px;line-height:1.7}
+  main{padding:20px 13px 38px}
+  nav{position:static;display:grid;grid-template-columns:1fr;padding:10px}
+  nav button{width:100%;min-width:0}
+  #empleado>.panel{margin:14px auto;padding:22px 18px}
+  .panel{padding:19px}
+  .grid{grid-template-columns:1fr}
+  #btnRegistrar{width:100%}
+}
+
 </style>
 </head>
 
