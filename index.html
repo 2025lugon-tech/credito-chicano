@@ -433,7 +433,7 @@ async function actualizar(){
     document.getElementById("listaEmpleados").innerHTML = empleados.map(e=>
       `<div class="employee-row">
         <div class="employee-info"><strong>${escapar(e.nombre)}</strong><span class="status active">REGISTRADO</span></div>
-        <button class="danger" onclick="eliminarEmpleado('${escapar(e.empleadoDocId||"")}','${escapar(e.creditDocId||"")}','${escapar(e.nombre)}')">ELIMINAR</button>
+        ${rolActual==="Administrador"?`<button class="danger" onclick="eliminarEmpleado('${escapar(e.empleadoDocId||"")}','${escapar(e.creditDocId||"")}','${escapar(e.nombre)}')">ELIMINAR</button>`:""}
       </div>`
     ).join("") || "<p class='small'>Aún no hay empleados registrados.</p>";
     const selector=document.getElementById("empleadoControl");
@@ -541,7 +541,7 @@ async function agregarEmpleado(){
 }
 
 async function eliminarEmpleado(empleadoDocId,creditDocId,nombre){
-  if(rolActual!=="Administrador" && rolActual!=="Supervisora"){ alert("No tienes permiso para eliminar empleados."); return; }
+  if(rolActual!=="Administrador"){ alert("Solo el administrador puede eliminar empleados."); return; }
   if(!confirm("¿Eliminar a "+nombre+" del registro de empleados?\\n\\nSe eliminará su ficha y su configuración de crédito. El historial de compras se conservará.")) return;
   try{
     const tareas=[];
