@@ -288,35 +288,40 @@ async function registrar(){
   }
 }
 
+
+let rolActual = null;
+
 async function entrar(){
   ocultarMensaje("mensajeLogin");
 
-  const correo=document.getElementById("correo").value.trim();
-  const clave=document.getElementById("clave").value;
+  const correo = document.getElementById("correo").value.trim();
+  const clave = document.getElementById("clave").value;
 
-  if(!correo||!clave){
+  if(!correo || !clave){
     mensaje("mensajeLogin","Escribe el correo y la contraseña.","error");
     return;
   }
 
   try{
-    const cred=await auth.signInWithEmailAndPassword(correo,clave);
+    const cred = await auth.signInWithEmailAndPassword(correo,clave);
+    const perfil = await db.collection("usuarios").doc(cred.user.uid).get();
 
-    if(cred.user.uid!==UID_SUPERVISORA){
-      await auth.signOut();
-      await auth.signInAnonymously();
-      mensaje("mensajeLogin","Esta cuenta no tiene autorización de supervisora.","error");
-      return;
+    if(!perfil.exists || perfil.data().activo !== true){
+      throw new Error("USUARIO_NO_AUTORIZADO");
     }
 
-    const perfil=await db.collection("usuarios").doc(cred.user.uid).get();
+    const rol = perfil.data().rol;
 
-    if(!perfil.exists || perfil.data().rol!=="Supervisora" || perfil.data().activo!==true){
-      await auth.signOut();
-      await auth.signInAnonymously();
-      mensaje("mensajeLogin","El perfil de supervisora no está autorizado.","error");
-      return;
+    if(rol !== "Administrador" && rol !== "Supervisora"){
+      throw new Error("ROL_NO_AUTORIZADO");
     }
+
+    rolActual = rol;
+
+    document.querySelector("#login h2").textContent =
+      rol === "Administrador"
+      ? "Panel de Administrador"
+      : "Panel de Supervisora";
 
     document.getElementById("login").classList.add("hidden");
     document.getElementById("panelAdmin").classList.remove("hidden");
@@ -325,7 +330,24 @@ async function entrar(){
 
   }catch(error){
     console.error(error);
-    mensaje("mensajeLogin","No se pudo iniciar sesión. Revisa el correo y la contraseña.","error");
+
+    rolActual = null;
+
+    try{
+      await auth.signOut();
+      await auth.signInAnonymously();
+    }catch(e){
+      console.error(e);
+    }
+
+    mensaje(
+      "mensajeLogin",
+      error.code === "auth/wrong-password" ||
+      error.code === "auth/invalid-credential"
+        ? "Correo o contraseña incorrectos."
+        : "Esta cuenta no está autorizada. Revisa su perfil y permisos.",
+      "error"
+    );
   }
 }
 
