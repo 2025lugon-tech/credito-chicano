@@ -76,7 +76,8 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 <main>
 <nav>
   <button onclick="showPage('empleado')">Registrar compra</button>
-  <button class="gold" onclick="showPage('supervisora')">ADMINISTRACIÓN</button>
+  <button class="gold" onclick="showPage('administrador')">ADMINISTRADOR</button>
+  <button class="gold" onclick="showPage('supervisora')">SUPERVISORA</button>
 </nav>
 
 <section id="empleado">
@@ -103,15 +104,24 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
   </div>
 </section>
 
-<section id="supervisora" class="hidden">
-  <div id="login" class="panel">
+<section id="acceso" class="hidden">
+  <div id="loginAdmin" class="panel hidden">
+    <h2>Acceso de administrador</h2>
+    <label>Correo electrónico</label>
+    <input id="correoAdmin" type="email" placeholder="Correo del administrador">
+    <label>Contraseña</label>
+    <input id="claveAdmin" type="password" placeholder="Contraseña">
+    <button onclick="entrar('Administrador')">INICIAR SESIÓN COMO ADMINISTRADOR</button>
+    <div id="mensajeLoginAdmin" class="message"></div>
+  </div>
+  <div id="loginSuper" class="panel hidden">
     <h2>Acceso de supervisora</h2>
     <label>Correo electrónico</label>
-    <input id="correo" type="email" placeholder="Correo registrado en Firebase">
+    <input id="correoSuper" type="email" placeholder="Correo de la supervisora">
     <label>Contraseña</label>
-    <input id="clave" type="password" placeholder="Contraseña">
-    <button onclick="entrar()">INICIAR SESIÓN</button>
-    <div id="mensajeLogin" class="message"></div>
+    <input id="claveSuper" type="password" placeholder="Contraseña">
+    <button onclick="entrar('Supervisora')">INICIAR SESIÓN COMO SUPERVISORA</button>
+    <div id="mensajeLoginSuper" class="message"></div>
   </div>
 
   <div id="panelAdmin" class="hidden">
@@ -203,7 +213,9 @@ function ocultarMensaje(id){
 
 function showPage(p){
   document.getElementById("empleado").classList.toggle("hidden",p!=="empleado");
-  document.getElementById("supervisora").classList.toggle("hidden",p!=="supervisora");
+  document.getElementById("acceso").classList.toggle("hidden",p==="empleado");
+  document.getElementById("loginAdmin").classList.toggle("hidden",p!=="administrador" || rolActual!==null);
+  document.getElementById("loginSuper").classList.toggle("hidden",p!=="supervisora" || rolActual!==null);
 }
 
 function idEmpleado(nombre){
@@ -291,14 +303,18 @@ async function registrar(){
 
 let rolActual = null;
 
-async function entrar(){
-  ocultarMensaje("mensajeLogin");
+async function entrar(rolEsperado){
+  const esAdmin = rolEsperado === "Administrador";
+  const correoId = esAdmin ? "correoAdmin" : "correoSuper";
+  const claveId = esAdmin ? "claveAdmin" : "claveSuper";
+  const mensajeId = esAdmin ? "mensajeLoginAdmin" : "mensajeLoginSuper";
+  ocultarMensaje(mensajeId);
 
-  const correo = document.getElementById("correo").value.trim();
-  const clave = document.getElementById("clave").value;
+  const correo = document.getElementById(correoId).value.trim();
+  const clave = document.getElementById(claveId).value;
 
   if(!correo || !clave){
-    mensaje("mensajeLogin","Escribe el correo y la contraseña.","error");
+    mensaje(mensajeId,"Escribe el correo y la contraseña.","error");
     return;
   }
 
@@ -311,43 +327,33 @@ async function entrar(){
     }
 
     const rol = perfil.data().rol;
-
-    if(rol !== "Administrador" && rol !== "Supervisora"){
-      throw new Error("ROL_NO_AUTORIZADO");
+    if(rol !== rolEsperado){
+      throw new Error("ROL_INCORRECTO");
     }
 
     rolActual = rol;
-
-    document.querySelector("#login h2").textContent =
-      rol === "Administrador"
-      ? "Panel de Administrador"
-      : "Panel de Supervisora";
-
-    document.getElementById("login").classList.add("hidden");
+    document.getElementById("loginAdmin").classList.add("hidden");
+    document.getElementById("loginSuper").classList.add("hidden");
     document.getElementById("panelAdmin").classList.remove("hidden");
-
+    document.querySelector("#panelAdmin h2")?.remove();
+    const encabezado = document.createElement("h2");
+    encabezado.textContent = rol === "Administrador" ? "Panel de Administrador" : "Panel de Supervisora";
+    document.getElementById("panelAdmin").prepend(encabezado);
     await actualizar();
 
   }catch(error){
     console.error(error);
-
     rolActual = null;
-
     try{
       await auth.signOut();
       await auth.signInAnonymously();
-    }catch(e){
-      console.error(e);
-    }
-
-    mensaje(
-      "mensajeLogin",
-      error.code === "auth/wrong-password" ||
-      error.code === "auth/invalid-credential"
+    }catch(e){ console.error(e); }
+    const texto = error.message === "ROL_INCORRECTO"
+      ? "Esta cuenta no corresponde al acceso seleccionado."
+      : error.code === "auth/wrong-password" || error.code === "auth/invalid-credential"
         ? "Correo o contraseña incorrectos."
-        : "Esta cuenta no está autorizada. Revisa su perfil y permisos.",
-      "error"
-    );
+        : "Esta cuenta no está autorizada. Revisa su perfil y permisos.";
+    mensaje(mensajeId,texto,"error");
   }
 }
 
@@ -470,8 +476,11 @@ async function salir(){
   try{
     await auth.signOut();
     document.getElementById("panelAdmin").classList.add("hidden");
-    document.getElementById("login").classList.remove("hidden");
-    document.getElementById("clave").value="";
+    document.getElementById("loginAdmin").classList.remove("hidden");
+    document.getElementById("loginSuper").classList.remove("hidden");
+    document.getElementById("claveAdmin").value="";
+    document.getElementById("claveSuper").value="";
+    rolActual = null;
     await auth.signInAnonymously();
     showPage("empleado");
   }catch(error){
