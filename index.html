@@ -63,7 +63,30 @@ th{color:var(--gold)}
 .message{padding:12px;border-radius:7px;margin-top:12px;display:none}
 .error{background:#45151b;color:#ffb8bd}
 .success{background:#174a2a;color:#b2f5c6}
-footer{text-align:center;color:#777;padding:20px;font-size:12px}
+header{position:relative;overflow:hidden;background:radial-gradient(ellipse at top,#3a1015 0%,#15100f 48%,#090909 100%);padding:34px 15px 30px}
+header:after{content:"";display:block;width:110px;height:3px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:17px auto 0}
+.logo{font-size:clamp(30px,5vw,44px);text-shadow:0 2px 18px #000;letter-spacing:5px}
+header p{font-size:11px;letter-spacing:3px;margin:10px 0 0;color:#e7d9bf}
+main{max-width:1180px;padding:26px 20px}
+nav{padding:10px;background:#111;border:1px solid #292323;border-radius:13px;position:sticky;top:8px;z-index:5;box-shadow:0 8px 24px #0008}
+button{transition:transform .15s ease,filter .15s ease;border-radius:9px;padding:13px 18px;letter-spacing:.35px}
+button:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.panel{background:linear-gradient(145deg,#1b1b1b,#111);border:1px solid #3a3030;border-radius:15px;padding:22px;margin-bottom:20px;box-shadow:0 12px 30px #0005}
+h2{font-size:21px;letter-spacing:.3px;padding-bottom:12px;border-bottom:1px solid #493b2a}
+h3{color:var(--gold)}
+input,select{border-radius:9px;border-color:#514343;background:#0b0b0b}
+input:focus,select:focus{outline:2px solid #d6ad5570;border-color:var(--gold)}
+.grid{gap:16px}
+.stat{background:linear-gradient(135deg,#1b1715,#101010);border:1px solid #3b3027;border-left:3px solid var(--gold);border-radius:11px}
+.employee-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 15px;margin:10px 0;background:#101010;border:1px solid #35302a;border-radius:11px}
+.employee-info{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.employee-info strong{font-size:15px}
+button.danger{background:#84202a;border:1px solid #b83a43;color:#fff}
+button.danger:hover{background:#a52632}
+.table-wrap{border:1px solid #302b28;border-radius:10px}
+th{background:#211a16}
+footer{text-align:center;color:#9b8c78;padding:25px;font-size:11px;letter-spacing:1.5px}
+@media(max-width:600px){main{padding:14px}nav{position:static}nav button{flex:1 1 100%}.panel{padding:16px}.employee-row{align-items:flex-start}.employee-row button{width:100%}}
 </style>
 </head>
 
@@ -391,21 +414,26 @@ async function actualizar(){
     document.getElementById("panelEmpleados").classList.toggle("hidden",false);
     const empleadosSnap = await db.collection("empleados").get();
     const empleadosBase = empleadosSnap.docs.map(d=>({id:d.id,...d.data()}));
-    // Compatibilidad: también incluir empleados que ya tenían un crédito creado antes del alta formal.
-    const nombres = new Map();
+    // Conservar el ID REAL del documento Firestore para borrar aunque no coincida con el nombre.
+    const empleadosMap = new Map();
     empleadosBase.filter(e=>e.activo!==false).forEach(e=>{
       const nombre=String(e.nombre||e.id).trim();
-      if(nombre) nombres.set(idEmpleado(nombre),nombre);
+      const clave=idEmpleado(nombre);
+      if(nombre && clave) empleadosMap.set(clave,{
+        nombre:nombre, empleadoDocId:e.id,
+        creditDocId:creditos.find(c=>c.id===clave || idEmpleado(c.nombre||c.id)===clave)?.id || clave
+      });
     });
     creditos.forEach(c=>{
-      const nombre=String(c.nombre||c.id).trim();
-      if(nombre && !nombres.has(idEmpleado(nombre))) nombres.set(idEmpleado(nombre),nombre);
+      const nombre=String(c.nombre||c.id).trim(), clave=idEmpleado(nombre);
+      if(nombre && clave && !empleadosMap.has(clave))
+        empleadosMap.set(clave,{nombre:nombre,empleadoDocId:null,creditDocId:c.id});
     });
-    const empleados=[...nombres.entries()].map(([id,nombre])=>({id,nombre}));
+    const empleados=[...empleadosMap.values()];
     document.getElementById("listaEmpleados").innerHTML = empleados.map(e=>
-      `<div class="stat" style="margin:10px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-        <span>${escapar(e.nombre)} <span class="status active">REGISTRADO</span></span>
-        <button class="secondary" onclick="eliminarEmpleado('${escapar(e.id)}','${escapar(e.nombre)}')">ELIMINAR</button>
+      `<div class="employee-row">
+        <div class="employee-info"><strong>${escapar(e.nombre)}</strong><span class="status active">REGISTRADO</span></div>
+        <button class="danger" onclick="eliminarEmpleado('${escapar(e.empleadoDocId||"")}','${escapar(e.creditDocId||"")}','${escapar(e.nombre)}')">ELIMINAR</button>
       </div>`
     ).join("") || "<p class='small'>Aún no hay empleados registrados.</p>";
     const selector=document.getElementById("empleadoControl");
@@ -512,21 +540,20 @@ async function agregarEmpleado(){
   }
 }
 
-async function eliminarEmpleado(id,nombre){
-  if(rolActual!=="Administrador" && rolActual!=="Supervisora"){
-    alert("No tienes permiso para eliminar empleados.");
-    return;
-  }
-  const confirmar=confirm("¿Eliminar a "+nombre+" del registro de empleados?\n\nSe eliminará también su configuración de crédito. El historial de compras se conservará.");
-  if(!confirmar)return;
+async function eliminarEmpleado(empleadoDocId,creditDocId,nombre){
+  if(rolActual!=="Administrador" && rolActual!=="Supervisora"){ alert("No tienes permiso para eliminar empleados."); return; }
+  if(!confirm("¿Eliminar a "+nombre+" del registro de empleados?\\n\\nSe eliminará su ficha y su configuración de crédito. El historial de compras se conservará.")) return;
   try{
-    await db.collection("empleados").doc(id).delete();
-    await db.collection("creditos").doc(id).delete();
+    const tareas=[];
+    if(empleadoDocId) tareas.push(db.collection("empleados").doc(empleadoDocId).delete());
+    if(creditDocId) tareas.push(db.collection("creditos").doc(creditDocId).delete());
+    if(!tareas.length) throw new Error("No se encontró el documento que se debe eliminar.");
+    await Promise.all(tareas);
     await actualizar();
-    alert("Empleado eliminado. Su historial de compras se conservó.");
+    alert("Empleado eliminado correctamente. El historial de compras se conservó.");
   }catch(error){
-    console.error(error);
-    alert("No se pudo eliminar. Revisa las reglas de Firestore y vuelve a intentar.");
+    console.error("Error al eliminar empleado:",error);
+    alert("No se pudo eliminar: "+(error.code||error.message||"error desconocido")+". Verifica las reglas publicadas de empleados y creditos.");
   }
 }
 
