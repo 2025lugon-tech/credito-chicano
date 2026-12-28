@@ -390,16 +390,27 @@ async function actualizar(){
     if(esAdmin){ await cargarUsuarios(); }
     document.getElementById("panelEmpleados").classList.toggle("hidden",false);
     const empleadosSnap = await db.collection("empleados").get();
-    const empleados = empleadosSnap.docs.map(d=>({id:d.id,...d.data()}));
+    const empleadosBase = empleadosSnap.docs.map(d=>({id:d.id,...d.data()}));
+    // Compatibilidad: también incluir empleados que ya tenían un crédito creado antes del alta formal.
+    const nombres = new Map();
+    empleadosBase.filter(e=>e.activo!==false).forEach(e=>{
+      const nombre=String(e.nombre||e.id).trim();
+      if(nombre) nombres.set(idEmpleado(nombre),nombre);
+    });
+    creditos.forEach(c=>{
+      const nombre=String(c.nombre||c.id).trim();
+      if(nombre && !nombres.has(idEmpleado(nombre))) nombres.set(idEmpleado(nombre),nombre);
+    });
+    const empleados=[...nombres.entries()].map(([id,nombre])=>({id,nombre}));
     document.getElementById("listaEmpleados").innerHTML = empleados.map(e=>
-      `<p>${escapar(e.nombre || e.id)} <span class="status active">REGISTRADO</span></p>`
+      `<p>${escapar(e.nombre)} <span class="status active">REGISTRADO</span></p>`
     ).join("") || "<p class='small'>Aún no hay empleados registrados.</p>";
     const selector=document.getElementById("empleadoControl");
     const seleccionado=selector.value;
     selector.innerHTML='<option value="">Selecciona un empleado</option>'+empleados.map(e=>
-      `<option value="${escapar(e.nombre || e.id)}">${escapar(e.nombre || e.id)}</option>`
+      `<option value="${escapar(e.nombre)}">${escapar(e.nombre)}</option>`
     ).join("");
-    if(empleados.some(e=>(e.nombre||e.id)===seleccionado)) selector.value=seleccionado;
+    if(empleados.some(e=>e.nombre===seleccionado)) selector.value=seleccionado;
     const autorizadas=compras
       .filter(c=>c.estado==="autorizada")
       .reduce((s,c)=>s+Number(c.importe||0),0);
