@@ -573,6 +573,117 @@ main{max-width:1500px;width:min(96%,1500px);padding:clamp(14px,2.3vw,32px);margi
  .dashboard-footer{align-items:flex-start;flex-direction:column}
 }
 
+
+/* ===== Rediseño premium integral - El Chicano ===== */
+:root{
+ --bg:#080808;--panel:#141313;--red:#b51220;--gold:#e2bd70;
+ --white:#fffaf1;--muted:#b9afa2;--line:rgba(226,189,112,.22);
+ --surface:rgba(20,17,17,.94);
+}
+html{scroll-behavior:smooth}
+body{
+ background:
+  radial-gradient(ellipse at 50% -12%,rgba(160,20,34,.22),transparent 42%),
+  linear-gradient(180deg,#080808 0%,#100c0c 55%,#080808 100%);
+ color:var(--white);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+ letter-spacing:.1px;
+}
+body::before{opacity:0!important}
+header{
+ padding:18px 22px!important;
+ background:linear-gradient(110deg,#080808 0%,#210b0e 52%,#080808 100%)!important;
+ border-bottom:1px solid rgba(226,189,112,.52)!important;
+ box-shadow:0 14px 42px #000b!important;
+}
+.brand-lockup{max-width:1240px;gap:16px!important;justify-content:flex-start!important}
+.brand-logo{
+ width:76px!important;height:76px!important;object-fit:contain!important;
+ border:1px solid rgba(226,189,112,.38)!important;border-radius:18px!important;
+ padding:4px;background:#100d0d;box-shadow:0 8px 24px #0009!important;
+}
+.brand-copy .logo{font-size:clamp(22px,3vw,34px)!important;letter-spacing:2.5px!important;color:#f0cf83!important}
+.brand-copy p{font-size:10px!important;letter-spacing:2.2px!important;color:#d7c6a8!important}
+header:after{width:150px!important;margin-top:13px!important}
+main{
+ max-width:1240px!important;margin:24px auto!important;padding:24px!important;
+ background:rgba(8,8,8,.72)!important;border:1px solid var(--line)!important;
+ border-radius:24px!important;box-shadow:0 24px 70px #0009!important;
+}
+nav{
+ position:sticky;top:10px;z-index:20;justify-content:flex-start!important;
+ gap:10px!important;padding:12px!important;margin-bottom:24px!important;
+ background:rgba(12,11,11,.94)!important;border:1px solid var(--line)!important;
+ border-radius:16px!important;backdrop-filter:blur(14px);
+}
+nav button{
+ min-width:0!important;flex:1 1 170px;min-height:48px!important;
+ border:1px solid rgba(226,189,112,.28)!important;border-radius:11px!important;
+ background:linear-gradient(135deg,#a91423,#690d17)!important;
+ font-size:12px!important;font-weight:800!important;letter-spacing:.8px!important;
+}
+nav button.gold{background:linear-gradient(135deg,#e5c477,#a77b31)!important;color:#17110a!important;border-color:#f0d28e!important}
+.panel,.module-card,.tab-panel{
+ background:linear-gradient(145deg,rgba(28,24,23,.97),rgba(13,12,12,.98))!important;
+ border:1px solid var(--line)!important;border-radius:18px!important;
+ box-shadow:0 14px 38px #0007!important;
+}
+#empleado{position:relative;isolation:isolate;overflow:hidden;border:1px solid rgba(226,189,112,.26);border-radius:20px;padding:2px}
+#empleado:before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background-image:var(--chicano-watermark);background-repeat:no-repeat;
+ background-position:center 46%;background-size:min(66vw,620px) auto;opacity:.105;
+}
+#empleado>.panel{background:rgba(13,12,12,.88)!important;backdrop-filter:blur(2px)}
+h2{font-size:clamp(20px,2.2vw,25px)!important;color:#f0cf83!important;letter-spacing:.25px}
+h3{color:#e7c477!important}
+label{font-size:12px!important;font-weight:750!important;letter-spacing:.45px!important;color:#e8ddcc!important}
+input,select,textarea{
+ min-height:48px!important;padding:13px 14px!important;
+ border:1px solid #514239!important;border-radius:11px!important;
+ background:#0b0a0a!important;color:#fff!important;
+ transition:border-color .18s,box-shadow .18s!important;
+}
+input:focus,select:focus,textarea:focus{
+ outline:none!important;border-color:#e2bd70!important;
+ box-shadow:0 0 0 3px rgba(226,189,112,.13)!important;
+}
+button{
+ min-height:43px;border-radius:10px!important;font-weight:800!important;
+ letter-spacing:.25px;transition:transform .18s,filter .18s,box-shadow .18s!important;
+}
+button:hover{transform:translateY(-2px);filter:brightness(1.1);box-shadow:0 9px 24px #0009}
+button:focus-visible{outline:2px solid #f0cf83;outline-offset:3px}
+button.danger{background:linear-gradient(135deg,#a92330,#67121a)!important}
+.stat{
+ padding:20px!important;border:1px solid rgba(226,189,112,.2)!important;
+ border-left:3px solid #d7ad58!important;border-radius:14px!important;
+ background:linear-gradient(140deg,#211a17,#100f0f)!important;
+}
+.stat strong{font-size:clamp(22px,2.5vw,30px)!important;color:#f2d38f}
+.table-wrap{border:1px solid rgba(226,189,112,.2)!important;border-radius:13px!important;overflow-x:auto}
+table{border-collapse:separate!important;border-spacing:0!important}
+th{background:#241a16!important;color:#f0cf83!important;font-size:11px!important;text-transform:uppercase;letter-spacing:.6px}
+td{background:rgba(12,11,11,.55);color:#eee}
+tr:hover td{background:rgba(93,54,34,.2)}
+.employee-row{background:linear-gradient(110deg,#191514,#0d0c0c)!important;border:1px solid var(--line)!important;border-radius:14px!important}
+.notice{border-radius:12px!important;border-color:#8d6b31!important}
+footer{color:#9f907b!important}
+section{scroll-margin-top:90px}
+@media(max-width:700px){
+ header{padding:14px 12px!important}
+ .brand-logo{width:60px!important;height:60px!important;border-radius:14px!important}
+ .brand-lockup{gap:11px!important}
+ .brand-copy .logo{font-size:21px!important;letter-spacing:1.2px!important}
+ .brand-copy p{font-size:9px!important;letter-spacing:1px!important}
+ main{margin:12px!important;padding:12px!important;border-radius:17px!important}
+ nav{position:static;gap:8px!important;padding:9px!important}
+ nav button{flex:1 1 100%;min-height:45px!important}
+ #empleado:before{background-size:min(92vw,480px) auto;opacity:.075}
+ .panel{padding:16px!important}
+ th,td{padding:10px 8px!important}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+
 </style>
 </head>
 
