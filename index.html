@@ -855,6 +855,27 @@ async function cargarEmpleadosRegistro(){
   }
 }
 
+async function cargarMisCompras(){
+  const nombre=document.getElementById("nombre")?.value?.trim();
+  const contenedor=document.getElementById("misCompras");
+  if(!contenedor) return;
+  if(!nombre){
+    contenedor.innerHTML='<p class="small" style="padding:14px">Selecciona tu nombre para consultar tus compras.</p>';
+    return;
+  }
+  contenedor.innerHTML='<p class="small" style="padding:14px">Consultando movimientos...</p>';
+  try{
+    const snap=await db.collection("compras").where("nombre","==",nombre).get();
+    const registros=snap.docs.map(d=>d.data()).sort((a,b)=>new Date(b.fecha||0)-new Date(a.fecha||0));
+    contenedor.innerHTML=registros.length?'<table><thead><tr><th>Fecha y hora</th><th>Compra</th><th>Importe</th><th>Estado</th></tr></thead><tbody>'+
+      registros.map(c=>'<tr><td>'+escapar(c.fecha?new Date(c.fecha).toLocaleString("es-MX"):"—")+'</td><td>'+escapar(c.descripcion||"Compra")+'</td><td>$ '+Number(c.importe||0).toFixed(2)+'</td><td>'+escapar(String(c.estado||"pendiente").toUpperCase())+'</td></tr>').join("")+
+      '</tbody></table>':'<p class="small" style="padding:14px">No hay compras registradas para este nombre.</p>';
+  }catch(error){
+    console.error("No se pudo cargar el historial del empleado:",error);
+    contenedor.innerHTML='<p class="small" style="padding:14px">No se pudo consultar el historial. Verifica los permisos de lectura de Firestore.</p>';
+  }
+}
+
 async function registrar(){
   ocultarMensaje("mensajeEmpleado");
 
