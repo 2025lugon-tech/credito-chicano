@@ -769,8 +769,8 @@ section{scroll-margin-top:90px}
 
     <div class="grid dashboard-stats">
       <div class="stat"><span class="stat-label">Compras por verificar</span><strong id="pendientes">0</strong><span class="stat-foot">Requieren revisión</span></div>
-      <div class="stat"><span class="stat-label">Importe de compras registradas</span><strong id="autorizadas">$0.00</strong><span class="stat-foot">Importe acumulado</span></div>
-      <div class="stat"><span class="stat-label">Movimientos registrados</span><strong id="total">0</strong><span class="stat-foot">Historial de compras</span></div>
+      <div class="stat"><span class="stat-label">Deuda total pendiente</span><strong id="deudaTotal">$0.00</strong><span class="stat-foot">Saldo actual menos abonos</span></div>
+      <div class="stat"><span class="stat-label">Empleados con deuda</span><strong id="empleadosDeuda">0</strong><span class="stat-foot">Tienen saldo por pagar</span></div>
     </div>
 
     <div class="workspace">
@@ -1159,13 +1159,15 @@ async function actualizar(){
     selector.style.pointerEvents="auto";
     selector.style.opacity="1";
     if(empleados.some(e=>e.nombre===seleccionado)) selector.value=seleccionado;
-    const autorizadas=compras
-      .filter(c=>c.estado!=="rechazada")
-      .reduce((s,c)=>s+Number(c.importe||0),0);
+    // La deuda se calcula con el mismo saldo individual del módulo de cuentas:
+    // compras no rechazadas del ciclo actual menos abonos y liquidaciones.
+    const saldosEmpleados=empleados.map(e=>calcularSaldoEmpleado(e.nombre).saldo);
+    const deudaPendiente=saldosEmpleados.reduce((s,saldo)=>s+saldo,0);
+    const empleadosConDeuda=saldosEmpleados.filter(saldo=>saldo>0.009).length;
 
     document.getElementById("pendientes").textContent=pendientes;
-    document.getElementById("autorizadas").textContent="$"+autorizadas.toFixed(2);
-    document.getElementById("total").textContent=compras.length;
+    document.getElementById("deudaTotal").textContent="$"+deudaPendiente.toFixed(2);
+    document.getElementById("empleadosDeuda").textContent=empleadosConDeuda;
 
     document.getElementById("listaCreditos").innerHTML=
       creditos.map(c=>`
