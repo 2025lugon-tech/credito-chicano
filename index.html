@@ -752,6 +752,10 @@ section{scroll-margin-top:90px}
  #panelAdmin .dashboard-stats .stat,#panelAdmin .quick-card{transition:none}
 }
 
+
+/* EXPEDIENTE INDIVIDUAL PREMIUM */
+.expediente-panel{overflow:hidden}.expediente-toolbar{display:flex;align-items:end;justify-content:space-between;gap:14px;margin:8px 0 18px}.expediente-select{flex:1;max-width:520px}.expediente-resumen{background:linear-gradient(135deg,rgba(197,31,43,.13),rgba(214,173,85,.07));border:1px solid rgba(214,173,85,.25);border-radius:16px;padding:20px;margin-bottom:18px}.expediente-empty{min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;color:var(--muted)}.expediente-empty strong{color:var(--white);font-size:17px}.expediente-empty p{margin:0}.expediente-identidad{display:flex;align-items:center;gap:15px;flex-wrap:wrap}.expediente-avatar{width:54px;height:54px;border-radius:16px;background:linear-gradient(145deg,#c51f2b,#6f1119);border:1px solid var(--gold);display:grid;place-items:center;font-size:24px;font-weight:800}.expediente-identidad h3{margin:4px 0 8px;font-size:21px}.expediente-deuda{margin-left:auto;min-width:210px;text-align:right;display:flex;flex-direction:column;gap:4px}.expediente-deuda span,.expediente-deuda small{font-size:11px;color:var(--muted)}.expediente-deuda strong{font-size:30px;color:var(--gold)}.expediente-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}.expediente-metric{padding:13px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(0,0,0,.24);display:flex;flex-direction:column;gap:7px}.expediente-metric span{font-size:12px;color:var(--muted)}.expediente-metric strong{font-size:19px}.expediente-cycle{border-top:1px solid rgba(255,255,255,.1);margin-top:16px;padding-top:13px;color:var(--muted);font-size:13px}.expediente-paybox{padding:18px;border:1px solid rgba(214,173,85,.25);border-radius:14px;background:rgba(214,173,85,.045);margin-bottom:24px}.expediente-paybox h3,.expediente-list-head h3{margin:4px 0}.expediente-paybox p,.expediente-list-head p{margin:0;color:var(--muted);font-size:12px}.expediente-payfields{display:flex;align-items:end;gap:12px;margin-top:14px}.expediente-payfields>div{flex:1;max-width:300px}.expediente-list-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:24px 0 12px}.expediente-saldos{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.expediente-saldos>p{margin:0;padding:14px;border:1px solid rgba(255,255,255,.08);border-radius:12px}.expediente-filtros{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:12px 0}.expediente-filtros>div{min-width:160px}.expediente-count{padding:10px;color:var(--muted);font-size:12px;border-bottom:1px solid rgba(255,255,255,.08)}.expediente-detalle{font-size:12px;color:var(--muted);line-height:1.55;margin-top:7px}.exp-cargo{color:#f0b0b0}.exp-pago{color:#9be0ad}@media(max-width:650px){.expediente-toolbar,.expediente-payfields{align-items:stretch;flex-direction:column}.expediente-toolbar button,.expediente-payfields button{width:100%}.expediente-deuda{margin-left:0;text-align:left;width:100%;margin-top:10px}.expediente-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.expediente-list-head{align-items:start;flex-direction:column}.expediente-filtros>div{flex:1;min-width:130px}}
+@media print{body.imprimir-expediente{background:#fff!important;color:#111!important}body.imprimir-expediente *{visibility:hidden!important}body.imprimir-expediente #expedientePanel,body.imprimir-expediente #expedientePanel *{visibility:visible!important}body.imprimir-expediente #expedientePanel{position:absolute!important;left:0!important;top:0!important;width:100%!important;background:#fff!important;color:#111!important;border:0!important;box-shadow:none!important}body.imprimir-expediente .expediente-paybox,body.imprimir-expediente .expediente-toolbar button,body.imprimir-expediente .expediente-filtros,body.imprimir-expediente #listaSaldos{display:none!important}body.imprimir-expediente .expediente-resumen,body.imprimir-expediente .expediente-metric{background:#fff!important;color:#111!important;border:1px solid #bbb!important}body.imprimir-expediente .expediente-identidad h3,body.imprimir-expediente .expediente-metric strong,body.imprimir-expediente .expediente-deuda strong{color:#111!important}body.imprimir-expediente table{width:100%;border-collapse:collapse}body.imprimir-expediente th,body.imprimir-expediente td{color:#111!important;border:1px solid #bbb!important;padding:7px!important;font-size:10px}}
 </style>
 </head>
 
@@ -893,25 +897,18 @@ section{scroll-margin-top:90px}
         </section>
 
         <section class="tab-panel hidden" id="tab-cuentas">
-          <div class="panel module-card">
-            <div class="module-title"><div><span class="eyebrow">LIQUIDACIONES Y ABONOS</span><h2>Cuentas por cobrar</h2><p>Registra abonos parciales o liquida el saldo completo. Cada movimiento queda guardado en el historial individual.</p></div><span class="module-icon">＄</span></div>
-            <div class="form-surface">
-              <div class="grid credit-form-grid">
-                <div><label>Seleccionar empleado</label><select id="empleadoPago" onchange="mostrarCuentaSeleccionada()"><option value="">Selecciona un empleado</option></select></div>
-                <div><label>Importe del pago o abono ($)</label><input id="importePago" type="number" min="0.01" step="0.01" placeholder="0.00"></div>
-              </div>
-              <div id="resumenCuenta" class="info-strip"><span class="info-mark">i</span><div><strong>Consulta una cuenta</strong><p>Selecciona un empleado para conocer su saldo pendiente.</p></div></div>
-              <button class="gold" onclick="registrarPago()">REGISTRAR PAGO / ABONO</button>
-              <div id="mensajePago" class="message"></div>
-            </div>
-            <div class="list-heading"><h3>Saldos actuales del personal</h3><span class="small">El saldo se calcula con compras autorizadas menos pagos</span></div>
-            <div id="listaSaldos" class="credit-list"></div>
-            <div class="list-heading"><h3>Historial individual</h3><span class="small">Compras, abonos y liquidaciones anteriores</span></div>
-            <div id="historialEmpleado" class="table-wrap"><p class="small" style="padding:14px">Selecciona un empleado para consultar su historial.</p></div>
-          </div>
-        </section>
+<div class="panel module-card expediente-panel" id="expedientePanel">
+<div class="module-title"><div><span class="eyebrow">CONTROL INDIVIDUAL</span><h2>Expediente del empleado</h2><p>Situación de crédito, movimientos y pagos en una sola vista.</p></div><span class="module-icon">◈</span></div>
+<div class="expediente-toolbar"><div class="expediente-select"><label for="empleadoPago">Empleado</label><select id="empleadoPago" onchange="mostrarCuentaSeleccionada()"><option value="">Selecciona un empleado</option></select></div><button class="secondary" type="button" onclick="imprimirExpediente()">IMPRIMIR / GUARDAR PDF</button></div>
+<div id="resumenCuenta" class="expediente-resumen"><div class="expediente-empty"><strong>Selecciona un empleado</strong><p>Su expediente aparecerá aquí.</p></div></div>
+<div class="expediente-paybox"><div><span class="eyebrow">REGISTRO DE PAGO</span><h3>Registrar abono o liquidación</h3><p>El importe no puede superar el saldo pendiente.</p></div><div class="expediente-payfields"><div><label for="importePago">Importe ($)</label><input id="importePago" type="number" min="0.01" step="0.01" placeholder="0.00"></div><button class="gold" onclick="registrarPago()">GUARDAR PAGO / ABONO</button></div><div id="mensajePago" class="message"></div></div>
+<div class="expediente-list-head"><h3>Saldos actuales del personal</h3><span class="small">Deuda vigente después de abonos</span></div><div id="listaSaldos" class="credit-list expediente-saldos"></div>
+<div class="expediente-list-head"><div><h3>Historial de movimientos</h3><p class="small">Compras, verificaciones, rechazos, abonos y liquidaciones.</p></div></div>
+<div class="expediente-filtros"><div><label for="filtroExpDesde">Desde</label><input type="date" id="filtroExpDesde" onchange="renderHistorialExpediente()"></div><div><label for="filtroExpHasta">Hasta</label><input type="date" id="filtroExpHasta" onchange="renderHistorialExpediente()"></div><button class="secondary" type="button" onclick="limpiarFiltrosExpediente()">VER TODO</button></div>
+<div id="historialEmpleado" class="table-wrap expediente-historial"><p class="small" style="padding:14px">Selecciona un empleado para consultar su historial.</p></div>
+</div></section>
 
-        <section class="tab-panel hidden" id="tab-compras">
+<section class="tab-panel hidden" id="tab-compras">
           <div class="panel module-card">
             <div class="module-title"><div><span class="eyebrow">REGISTRO POR EMPLEADO</span><h2>Compras individuales</h2><p>Selecciona a un empleado para revisar únicamente sus compras, con fecha y hora de cada registro.</p></div><span class="module-icon">▤</span></div>
             <label>Seleccionar empleado</label>
@@ -1413,68 +1410,43 @@ function mostrarMovimientosEmpleado(){
   }).join("")||'<tr><td colspan="5">Este empleado todavía no tiene compras registradas.</td></tr>';
 }
 
+let movimientosExpedienteActual=[];
+let nombreExpedienteActual="";
+function fechaLocalISO(valor){const d=new Date(valor);if(Number.isNaN(d.getTime()))return "";return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function mostrarCuentaSeleccionada(){
-  const nombre=document.getElementById("empleadoPago").value;
-  const resumen=document.getElementById("resumenCuenta");
-  const historial=document.getElementById("historialEmpleado");
-  if(!nombre){
-    resumen.innerHTML='<span class="info-mark">i</span><div><strong>Consulta una cuenta</strong><p>Selecciona un empleado para conocer su saldo pendiente.</p></div>';
-    historial.innerHTML='<p class="small" style="padding:14px">Selecciona un empleado para consultar su historial.</p>';
-    return;
-  }
-  const estado=calcularSaldoEmpleado(nombre);
-  const credito=estado.credito;
-  const pagos=Array.isArray(credito.pagos)?credito.pagos:[];
-  const comprasEmpleado=compras.filter(c=>idEmpleado(c.nombre||"")===idEmpleado(nombre));
-  const porVerificar=comprasEmpleado.filter(c=>c.estado!=="rechazada"&&c.verificada!==true&&c.estado!=="autorizada");
-  const verificadas=comprasEmpleado.filter(c=>c.verificada===true||c.estado==="autorizada");
-  const anuladas=comprasEmpleado.filter(c=>c.estado==="rechazada");
-  const totalRegistrado=comprasEmpleado.filter(c=>c.estado!=="rechazada").reduce((s,c)=>s+Number(c.importe||0),0);
-  const importePorVerificar=porVerificar.reduce((s,c)=>s+Number(c.importe||0),0);
-  resumen.innerHTML=`
-    <div style="width:100%">
-      <strong style="font-size:17px">${escapar(nombre)} · Expediente individual</strong>
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:14px">
-        <div class="stat"><span class="stat-label">Compras registradas</span><strong>${comprasEmpleado.length}</strong></div>
-        <div class="stat"><span class="stat-label">Por verificar</span><strong>${porVerificar.length}</strong></div>
-        <div class="stat"><span class="stat-label">Verificadas</span><strong>${verificadas.length}</strong></div>
-        <div class="stat"><span class="stat-label">Anuladas</span><strong>${anuladas.length}</strong></div>
-        <div class="stat"><span class="stat-label">Saldo pendiente por pagar</span><strong>$ ${estado.saldo.toFixed(2)}</strong><span class="stat-foot">Deuda actual después de abonos</span></div>
-        <div class="stat"><span class="stat-label">Abonos / liquidaciones</span><strong>${pagos.length}</strong></div>
-      </div>
-      <p class="small" style="margin-top:12px">El saldo pendiente es la deuda actual del empleado después de descontar sus abonos. El importe acumulado de compras no se muestra aquí para evitar confundirlo con la deuda.</p>
-    </div>`;
-  const movimientos=[
-    ...comprasEmpleado.map(c=>({
-      fecha:c.fecha,
-      fechaCaptura:c.fecha,
-      tipo:"compra",
-      descripcion:c.descripcion||"Compra",
-      importe:Number(c.importe||0),
-      estado:c.estado,
-      verificada:c.verificada===true||c.estado==="autorizada"
-    })),
-    ...pagos.map(p=>({
-      fecha:p.fecha,
-      tipo:p.tipo==="total"?"liquidacion":"abono",
-      descripcion:p.tipo==="total"?"Pago total / inicio de nuevo ciclo":"Abono parcial",
-      importe:Number(p.importe||0),
-      registradoPor:p.registradoPor||"Usuario autorizado",
-      saldoRestante:Number(p.saldoRestante||0)
-    }))
-  ].sort((a,b)=>new Date(b.fecha||0)-new Date(a.fecha||0));
-
-  historial.innerHTML=movimientos.length?`
-    <table><thead><tr><th>Fecha</th><th>Movimiento</th><th>Importe</th><th>Detalle / estado</th></tr></thead><tbody>
-    ${movimientos.map(m=>`<tr>
-      <td>${(m.fechaCaptura||m.fecha)?escapar(new Date(m.fechaCaptura||m.fecha).toLocaleString("es-MX")):"—"}${m.fechaCaptura&&m.fecha&&m.fechaCaptura!==m.fecha&&m.tipo==="compra"?"<br><span class='small'>Autorización: "+escapar(new Date(m.fecha).toLocaleString("es-MX"))+"</span>":""}</td>
-      <td>${m.tipo==="compra"?"COMPRA":m.tipo==="liquidacion"?"PAGO TOTAL":"ABONO"}</td>
-      <td>${m.tipo==="compra"?"+":"−"}$ ${m.importe.toFixed(2)}</td>
-      <td>${m.tipo==="compra"?escapar(m.descripcion)+" · "+(m.estado==="rechazada"?"ANULADA":m.verificada?"VERIFICADA":"POR VERIFICAR"):escapar(m.descripcion)+" · Saldo restante: $ "+m.saldoRestante.toFixed(2)+" · Registró: "+escapar(m.registradoPor)}</td>
-    </tr>`).join("")}
-    </tbody></table>`:"<p class='small' style='padding:14px'>Este empleado todavía no tiene movimientos registrados.</p>";
+ const nombre=document.getElementById("empleadoPago").value,resumen=document.getElementById("resumenCuenta"),historial=document.getElementById("historialEmpleado");
+ nombreExpedienteActual=nombre;movimientosExpedienteActual=[];
+ if(!nombre){resumen.innerHTML='<div class="expediente-empty"><strong>Selecciona un empleado</strong><p>Su expediente aparecerá aquí.</p></div>';historial.innerHTML='<p class="small" style="padding:14px">Selecciona un empleado para consultar su historial.</p>';return;}
+ const estado=calcularSaldoEmpleado(nombre),credito=estado.credito||{},pagos=Array.isArray(credito.pagos)?credito.pagos:[];
+ const cs=compras.filter(c=>idEmpleado(c.nombre||"")===idEmpleado(nombre));
+ const pendientes=cs.filter(c=>c.estado!=="rechazada"&&c.verificada!==true&&c.estado!=="autorizada");
+ const verificadas=cs.filter(c=>c.verificada===true||c.estado==="autorizada"),anuladas=cs.filter(c=>c.estado==="rechazada");
+ const inicio=credito.inicioCiclo?new Date(credito.inicioCiclo).getTime():0;
+ const pagosCiclo=pagos.filter(p=>p.tipo!=="total"&&new Date(p.fecha||0).getTime()>=inicio);
+ const abonado=pagosCiclo.reduce((n,p)=>n+Number(p.importe||0),0);
+ resumen.innerHTML='<div class="expediente-identidad"><div class="expediente-avatar">'+escapar(nombre.trim().charAt(0).toUpperCase())+'</div><div><span class="eyebrow">EXPEDIENTE INDIVIDUAL</span><h3>'+escapar(nombre)+'</h3><span class="status '+(estado.saldo>0?'pending':'active')+'">'+(estado.saldo>0?'CON SALDO PENDIENTE':'AL CORRIENTE')+'</span></div><div class="expediente-deuda"><span>DEUDA ACTUAL</span><strong>$ '+estado.saldo.toFixed(2)+'</strong><small>Saldo después de abonos</small></div></div>'+
+ '<div class="expediente-metrics"><div class="expediente-metric"><span>Compras registradas</span><strong>'+cs.length+'</strong></div><div class="expediente-metric"><span>Por verificar</span><strong>'+pendientes.length+'</strong></div><div class="expediente-metric"><span>Verificadas</span><strong>'+verificadas.length+'</strong></div><div class="expediente-metric"><span>Anuladas</span><strong>'+anuladas.length+'</strong></div><div class="expediente-metric"><span>Abonado en ciclo actual</span><strong>$ '+abonado.toFixed(2)+'</strong></div><div class="expediente-metric"><span>Movimientos de pago</span><strong>'+pagos.length+'</strong></div></div>'+
+ '<div class="expediente-cycle"><strong>Ciclo actual:</strong> '+(credito.inicioCiclo?escapar(new Date(credito.inicioCiclo).toLocaleDateString("es-MX")):"Historial completo")+' · Compras del ciclo: $ '+estado.cargosTotal.toFixed(2)+'</div>';
+ movimientosExpedienteActual=cs.map(c=>({fecha:c.fecha,tipo:"compra",descripcion:c.descripcion||"Compra",importe:Number(c.importe||0),estado:c.estado,verificada:c.verificada===true||c.estado==="autorizada",fechaVerificacion:c.fechaVerificacion,verificadaPor:c.verificadaPor})).concat(pagos.map(p=>({fecha:p.fecha,tipo:p.tipo==="total"?"liquidacion":"abono",importe:Number(p.importe||0),saldoRestante:Number(p.saldoRestante||0),registradoPor:p.registradoPor||"Usuario autorizado",registradoPorRol:p.registradoPorRol||""}))).sort((x,y)=>new Date(y.fecha||0)-new Date(x.fecha||0));
+ renderHistorialExpediente();
 }
-
+function renderHistorialExpediente(){
+ const box=document.getElementById("historialEmpleado");if(!nombreExpedienteActual){box.innerHTML="Selecciona un empleado.";return;}
+ const desde=document.getElementById("filtroExpDesde").value,hasta=document.getElementById("filtroExpHasta").value;
+ const rows=movimientosExpedienteActual.filter(m=>{const d=fechaLocalISO(m.fecha);return(!desde||d>=desde)&&(!hasta||d<=hasta);});
+ if(!rows.length){box.innerHTML='<p class="small" style="padding:18px">No hay movimientos dentro del periodo seleccionado.</p>';return;}
+ let html='<div class="expediente-count">'+rows.length+' movimiento(s) · Más recientes primero</div><table><thead><tr><th>Fecha y hora</th><th>Movimiento</th><th>Importe</th><th>Estado / detalle</th></tr></thead><tbody>';
+ rows.forEach(m=>{
+  const compra=m.tipo==="compra",estado=compra?(m.estado==="rechazada"?"ANULADA":m.verificada?"VERIFICADA":"POR VERIFICAR"):(m.tipo==="liquidacion"?"LIQUIDACIÓN":"ABONO");
+  const clase=compra?(m.estado==="rechazada"?"rejected":m.verificada?"approved":"pending"):(m.tipo==="liquidacion"?"approved":"active");
+  let detalle=compra?escapar(m.descripcion)+" · "+estado:( "Saldo restante: $ "+Number(m.saldoRestante||0).toFixed(2)+" · Registró: "+escapar(m.registradoPor)+(m.registradoPorRol?" ("+escapar(m.registradoPorRol)+")":""));
+  if(compra&&m.fechaVerificacion)detalle+='<br><small>Verificada: '+escapar(new Date(m.fechaVerificacion).toLocaleString("es-MX"))+' por '+escapar(m.verificadaPor||"Supervisión")+'</small>';
+  html+='<tr><td>'+(m.fecha?escapar(new Date(m.fecha).toLocaleString("es-MX")):"—")+'</td><td><strong>'+(compra?"COMPRA":m.tipo==="liquidacion"?"PAGO TOTAL":"ABONO")+'</strong></td><td><strong class="'+(compra?"exp-cargo":"exp-pago")+'">'+(compra?"+":"−")+'$ '+m.importe.toFixed(2)+'</strong></td><td><span class="status '+clase+'">'+estado+'</span><div class="expediente-detalle">'+detalle+'</div></td></tr>';
+ });
+ box.innerHTML=html+'</tbody></table>';
+}
+function limpiarFiltrosExpediente(){document.getElementById("filtroExpDesde").value="";document.getElementById("filtroExpHasta").value="";renderHistorialExpediente();}
+function imprimirExpediente(){if(!nombreExpedienteActual){alert("Primero selecciona un empleado.");return;}document.body.classList.add("imprimir-expediente");window.print();setTimeout(()=>document.body.classList.remove("imprimir-expediente"),1200);}
 async function registrarPago(){
   if(rolActual!=="Administrador" && rolActual!=="Supervisora"){
     alert("Solo administración o supervisión pueden registrar pagos.");
