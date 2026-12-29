@@ -907,13 +907,9 @@ async function registrar(){
   boton.disabled=true;
 
   try{
-    const credito=await db.collection("creditos").doc(creditId).get();
-
-    if(credito.exists && credito.data().creditoLleno===true){
-      mensaje("mensajeEmpleado","Tu crédito está LLENO. Consulta con la supervisora.","error");
-      return;
-    }
-
+    // El bloqueo del crédito debe validarse también en las reglas de Firestore.
+    // No se consulta aquí el documento de crédito porque los empleados no
+    // tienen permiso para leer las cuentas de otros empleados.
     await db.collection("compras").add({
       nombre:nombre,
       descripcion:descripcion,
