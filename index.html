@@ -684,6 +684,74 @@ section{scroll-margin-top:90px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
 
+
+/* ===== PANEL PREMIUM · REFINAMIENTO VISUAL ===== */
+#panelAdmin{max-width:1600px;margin:0 auto}
+#panelAdmin .dashboard-head{
+  min-height:164px;padding:clamp(24px,3vw,40px);border-radius:22px;
+  background:linear-gradient(112deg,#3a1118 0%,#211316 43%,#111316 100%);
+  border:1px solid #8b603d66;box-shadow:0 22px 60px #0009,inset 0 1px #ffffff0c;
+}
+#panelAdmin .dashboard-head:before{content:"";position:absolute;inset:auto 8% -105px auto;width:250px;height:250px;border:1px solid #d9b56820;border-radius:50%;box-shadow:0 0 0 22px #d9b56808,0 0 0 48px #d9b56805;pointer-events:none}
+#panelAdmin .dashboard-head h1{font-size:clamp(29px,3.5vw,42px);letter-spacing:-1.2px}
+#panelAdmin .dashboard-head p{max-width:580px;font-size:13px;line-height:1.75}
+#panelAdmin .session-chip{padding:12px 17px;border-radius:12px;background:#0d0e10cc;backdrop-filter:blur(8px)}
+#panelAdmin .dashboard-stats{gap:16px;margin:0 0 26px}
+#panelAdmin .dashboard-stats .stat{
+  min-height:145px;padding:22px 24px;border:1px solid #393238;border-left:3px solid #cba45d;
+  border-radius:17px;background:linear-gradient(145deg,#201c1e,#111316);
+  box-shadow:0 14px 34px #0006;transition:transform .2s,border-color .2s,box-shadow .2s
+}
+#panelAdmin .dashboard-stats .stat:hover{transform:translateY(-3px);border-color:#80613c;box-shadow:0 19px 38px #0008}
+#panelAdmin .dashboard-stats .stat strong{display:block;margin:16px 0 7px;font-size:clamp(28px,3vw,37px);letter-spacing:-1px}
+#panelAdmin .stat-label{font-size:11px;letter-spacing:1px}
+#panelAdmin .stat-foot{font-size:11px;color:#958a80}
+#panelAdmin .workspace{grid-template-columns:238px minmax(0,1fr);gap:22px}
+#panelAdmin .workspace-nav{padding:13px;border-radius:18px;border-color:#42352f;background:linear-gradient(180deg,#1b191a,#101114);box-shadow:0 16px 38px #0007}
+#panelAdmin .nav-caption{padding:12px 12px 16px}
+#panelAdmin .workspace-tab{min-height:49px;margin:5px 0;padding:13px 14px;border-radius:11px;font-size:12px;transition:background .18s,border-color .18s,color .18s}
+#panelAdmin .workspace-tab.selected{background:linear-gradient(100deg,#57202a,#2a171b);border-color:#80513c;box-shadow:inset 3px 0 #e0bd72,0 7px 18px #0003}
+#panelAdmin .workspace-tab .tab-icon{font-size:19px}
+#panelAdmin .workspace-content{min-width:0}
+#panelAdmin #tab-resumen{padding:clamp(20px,2.5vw,30px);border:1px solid #393238;border-radius:19px;background:linear-gradient(145deg,#171719,#101114);box-shadow:0 18px 44px #0006}
+#panelAdmin .section-heading{margin-bottom:22px}
+#panelAdmin .section-heading h2{font-size:clamp(22px,2.4vw,28px)}
+#panelAdmin .quick-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#panelAdmin .quick-card{min-height:174px;padding:21px;border-radius:16px;background:linear-gradient(150deg,#241b1c,#141518);border-color:#4b3a36;box-shadow:0 12px 26px #0005}
+#panelAdmin .quick-card:hover{transform:translateY(-4px);border-color:#b18a50;box-shadow:0 18px 32px #0008}
+#panelAdmin .quick-symbol{width:44px;height:44px;border-radius:13px;font-size:21px}
+#panelAdmin .quick-card strong{font-size:14px;line-height:1.4}
+#panelAdmin .quick-card small{font-size:11px;line-height:1.65}
+#panelAdmin .quick-link{font-size:9px;letter-spacing:1.1px}
+#panelAdmin .info-strip{margin-top:20px;padding:17px 19px;border-radius:14px}
+#panelAdmin .dashboard-footer{margin-top:24px}
+@media(max-width:900px){
+ #panelAdmin .workspace{grid-template-columns:1fr}
+ #panelAdmin .workspace-nav{position:relative;top:auto;display:flex;flex-wrap:wrap;gap:5px}
+ #panelAdmin .nav-caption{width:100%;padding-bottom:7px}
+ #panelAdmin .workspace-tab{flex:1 1 175px;width:auto;justify-content:flex-start}
+ #panelAdmin .nav-help{display:none}
+}
+@media(max-width:620px){
+ #panelAdmin .dashboard-head{min-height:0;gap:18px;padding:23px 20px}
+ #panelAdmin .dashboard-head h1{font-size:28px}
+ #panelAdmin .session-chip{align-self:flex-start}
+ #panelAdmin .dashboard-stats{grid-template-columns:1fr;gap:10px}
+ #panelAdmin .dashboard-stats .stat{min-height:0;padding:17px 19px}
+ #panelAdmin .dashboard-stats .stat strong{margin:8px 0 4px;font-size:29px}
+ #panelAdmin .workspace-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}
+ #panelAdmin .nav-caption{grid-column:1/-1}
+ #panelAdmin .workspace-tab{min-width:0;min-height:46px;flex:auto;margin:2px 0;padding:10px 8px;font-size:10px}
+ #panelAdmin .workspace-tab .tab-icon{width:18px;font-size:16px}
+ #panelAdmin #tab-resumen{padding:18px 14px}
+ #panelAdmin .quick-grid{grid-template-columns:1fr}
+ #panelAdmin .quick-card{min-height:132px;padding:17px}
+ #panelAdmin .section-heading{align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){
+ #panelAdmin .dashboard-stats .stat,#panelAdmin .quick-card{transition:none}
+}
+
 </style>
 </head>
 
