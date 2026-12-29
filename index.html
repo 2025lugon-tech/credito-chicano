@@ -734,10 +734,13 @@ main{max-width:1500px;width:min(96%,1500px);padding:clamp(14px,2.3vw,32px);margi
 
         <section class="tab-panel hidden" id="tab-compras">
           <div class="panel module-card">
-            <div class="module-title"><div><span class="eyebrow">BANDEJA DE SOLICITUDES</span><h2>Validación de compras</h2><p>Revisa cada movimiento antes de autorizarlo.</p></div><span class="module-icon">▤</span></div>
-            <div class="table-toolbar"><strong>Historial de movimientos</strong><span class="small">Más recientes primero</span></div>
+            <div class="module-title"><div><span class="eyebrow">REGISTRO POR EMPLEADO</span><h2>Compras individuales</h2><p>Selecciona a un empleado para revisar únicamente sus compras, con fecha y hora de cada registro.</p></div><span class="module-icon">▤</span></div>
+            <label>Seleccionar empleado</label>
+            <select id="empleadoMovimientos" onchange="mostrarMovimientosEmpleado()"><option value="">Selecciona un empleado</option></select>
+            <div id="resumenMovimientosEmpleado" class="info-strip" style="margin-top:16px"><span class="info-mark">i</span><div><strong>Sin empleado seleccionado</strong><p>Elige un empleado para ver sus registros individuales.</p></div></div>
+            <div class="table-toolbar"><strong>Detalle de compras del empleado</strong><span class="small">Más recientes primero</span></div>
             <div class="table-wrap">
-              <table><thead><tr><th>Empleado</th><th>Compra</th><th>Importe</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="movimientos"></tbody></table>
+              <table><thead><tr><th>Fecha y hora</th><th>Compra anotada</th><th>Importe</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="movimientosEmpleado"><tr><td colspan="5">Selecciona un empleado.</td></tr></tbody></table>
             </div>
           </div>
         </section>
@@ -1191,6 +1194,15 @@ function calcularSaldoEmpleado(nombre, creditoData){
 }
 
 function renderCuentas(empleados){
+  const selectorMov=document.getElementById("empleadoMovimientos");
+  if(selectorMov){
+    const anteriorMov=selectorMov.value;
+    selectorMov.innerHTML='<option value="">Selecciona un empleado</option>'+empleados.map(e=>
+      '<option value="'+escapar(e.nombre)+'">'+escapar(e.nombre)+'</option>'
+    ).join("");
+    if(empleados.some(e=>e.nombre===anteriorMov)) selectorMov.value=anteriorMov;
+    mostrarMovimientosEmpleado();
+  }
   const selector=document.getElementById("empleadoPago");
   if(!selector) return;
   const anterior=selector.value;
@@ -1208,6 +1220,30 @@ function renderCuentas(empleados){
     </p>
   `).join("") || "<p class='small'>No hay empleados registrados.</p>";
   if(selector.value) mostrarCuentaSeleccionada();
+}
+
+function mostrarMovimientosEmpleado(){
+  const nombre=document.getElementById("empleadoMovimientos")?.value||"";
+  const cuerpo=document.getElementById("movimientosEmpleado");
+  const resumen=document.getElementById("resumenMovimientosEmpleado");
+  if(!cuerpo||!resumen)return;
+  if(!nombre){
+    resumen.innerHTML='<span class="info-mark">i</span><div><strong>Sin empleado seleccionado</strong><p>Elige un empleado para ver sus registros individuales.</p></div>';
+    cuerpo.innerHTML='<tr><td colspan="5">Selecciona un empleado.</td></tr>';
+    return;
+  }
+  const registros=compras.filter(c=>idEmpleado(c.nombre||"")===idEmpleado(nombre))
+    .sort((a,b)=>new Date(b.fecha||0)-new Date(a.fecha||0));
+  const total=registros.filter(c=>c.estado!=="rechazada").reduce((sum,c)=>sum+Number(c.importe||0),0);
+  resumen.innerHTML='<div><strong>'+escapar(nombre)+'</strong><p>'+registros.length+' registros · Total de compras no anuladas: $ '+total.toFixed(2)+'</p></div>';
+  cuerpo.innerHTML=registros.map(c=>{
+    const anulada=c.estado==="rechazada";
+    const verificada=c.verificada===true||c.estado==="autorizada";
+    const estado=anulada?"rejected":verificada?"approved":"pending";
+    const texto=anulada?"ANULADA":verificada?"VERIFICADA":"POR VERIFICAR";
+    const fecha=c.fecha?new Date(c.fecha).toLocaleString("es-MX"):"Fecha no disponible";
+    return '<tr><td>'+escapar(fecha)+'</td><td>'+escapar(c.descripcion||"Compra")+'</td><td>$ '+Number(c.importe||0).toFixed(2)+'</td><td><span class="status '+estado+'">'+texto+'</span></td><td>'+(!anulada&&!verificada?'<button class="gold" onclick="validar(\''+c.id+'\',\'verificada\')">Marcar verificada</button>':"—")+'</td></tr>';
+  }).join("")||'<tr><td colspan="5">Este empleado todavía no tiene compras registradas.</td></tr>';
 }
 
 function mostrarCuentaSeleccionada(){
