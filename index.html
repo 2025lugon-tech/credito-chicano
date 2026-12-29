@@ -1371,13 +1371,10 @@ function mostrarCuentaSeleccionada(){
         <div class="stat"><span class="stat-label">Por verificar</span><strong>${porVerificar.length}</strong></div>
         <div class="stat"><span class="stat-label">Verificadas</span><strong>${verificadas.length}</strong></div>
         <div class="stat"><span class="stat-label">Anuladas</span><strong>${anuladas.length}</strong></div>
-        <div class="stat"><span class="stat-label">Importe total registrado</span><strong>$ ${totalRegistrado.toFixed(2)}</strong></div>
-        
-        <div class="stat"><span class="stat-label">Importe por verificar</span><strong>$ ${importePorVerificar.toFixed(2)}</strong></div>
-        <div class="stat"><span class="stat-label">Saldo pendiente por pagar</span><strong>$ ${estado.saldo.toFixed(2)}</strong></div>
+        <div class="stat"><span class="stat-label">Saldo pendiente por pagar</span><strong>$ ${estado.saldo.toFixed(2)}</strong><span class="stat-foot">Deuda actual después de abonos</span></div>
         <div class="stat"><span class="stat-label">Abonos / liquidaciones</span><strong>${pagos.length}</strong></div>
       </div>
-      <p class="small" style="margin-top:12px">El saldo incluye todas las compras del ciclo actual, incluidas las antiguas pendientes de autorización, menos los abonos del mismo ciclo. La verificación no modifica el importe.</p>
+      <p class="small" style="margin-top:12px">El saldo pendiente es la deuda actual del empleado después de descontar sus abonos. El importe acumulado de compras no se muestra aquí para evitar confundirlo con la deuda.</p>
     </div>`;
   const movimientos=[
     ...comprasEmpleado.map(c=>({
