@@ -1239,36 +1239,36 @@ function mostrarCuentaSeleccionada(){
   const credito=estado.credito;
   const pagos=Array.isArray(credito.pagos)?credito.pagos:[];
   const comprasEmpleado=compras.filter(c=>idEmpleado(c.nombre||"")===idEmpleado(nombre));
-  const pendientes=comprasEmpleado.filter(c=>c.estado==="pendiente");
-  const autorizadas=comprasEmpleado.filter(c=>c.estado==="autorizada");
-  const rechazadas=comprasEmpleado.filter(c=>c.estado==="rechazada");
-  const totalAutorizado=autorizadas.reduce((s,c)=>s+Number(c.importe||0),0);
-  const totalRegistrado=comprasEmpleado.reduce((s,c)=>s+Number(c.importe||0),0);
-  const importePendiente=pendientes.reduce((s,c)=>s+Number(c.importe||0),0);
+  const porVerificar=comprasEmpleado.filter(c=>c.estado!=="rechazada"&&c.verificada!==true&&c.estado!=="autorizada");
+  const verificadas=comprasEmpleado.filter(c=>c.verificada===true||c.estado==="autorizada");
+  const anuladas=comprasEmpleado.filter(c=>c.estado==="rechazada");
+  const totalRegistrado=comprasEmpleado.filter(c=>c.estado!=="rechazada").reduce((s,c)=>s+Number(c.importe||0),0);
+  const importePorVerificar=porVerificar.reduce((s,c)=>s+Number(c.importe||0),0);
   resumen.innerHTML=`
     <div style="width:100%">
       <strong style="font-size:17px">${escapar(nombre)} · Expediente individual</strong>
       <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:14px">
         <div class="stat"><span class="stat-label">Compras registradas</span><strong>${comprasEmpleado.length}</strong></div>
-        <div class="stat"><span class="stat-label">Pendientes</span><strong>${pendientes.length}</strong></div>
-        <div class="stat"><span class="stat-label">Autorizadas</span><strong>${autorizadas.length}</strong></div>
-        <div class="stat"><span class="stat-label">Rechazadas</span><strong>${rechazadas.length}</strong></div>
+        <div class="stat"><span class="stat-label">Por verificar</span><strong>${porVerificar.length}</strong></div>
+        <div class="stat"><span class="stat-label">Verificadas</span><strong>${verificadas.length}</strong></div>
+        <div class="stat"><span class="stat-label">Anuladas</span><strong>${anuladas.length}</strong></div>
         <div class="stat"><span class="stat-label">Importe total registrado</span><strong>$ ${totalRegistrado.toFixed(2)}</strong></div>
-        <div class="stat"><span class="stat-label">Importe autorizado</span><strong>$ ${totalAutorizado.toFixed(2)}</strong></div>
-        <div class="stat"><span class="stat-label">Importe pendiente de validar</span><strong>$ ${importePendiente.toFixed(2)}</strong></div>
+        
+        <div class="stat"><span class="stat-label">Importe por verificar</span><strong>$ ${importePorVerificar.toFixed(2)}</strong></div>
         <div class="stat"><span class="stat-label">Saldo pendiente por pagar</span><strong>$ ${estado.saldo.toFixed(2)}</strong></div>
         <div class="stat"><span class="stat-label">Abonos / liquidaciones</span><strong>${pagos.length}</strong></div>
       </div>
-      <p class="small" style="margin-top:12px">Saldo calculado con compras autorizadas del ciclo actual menos abonos del mismo ciclo. El historial conserva movimientos anteriores.</p>
+      <p class="small" style="margin-top:12px">El saldo incluye todas las compras del ciclo actual, incluidas las antiguas pendientes de autorización, menos los abonos del mismo ciclo. La verificación no modifica el importe.</p>
     </div>`;
   const movimientos=[
     ...comprasEmpleado.map(c=>({
-      fecha:c.fechaAutorizacion||c.fecha,
+      fecha:c.fecha,
       fechaCaptura:c.fecha,
       tipo:"compra",
       descripcion:c.descripcion||"Compra",
       importe:Number(c.importe||0),
-      estado:c.estado
+      estado:c.estado,
+      verificada:c.verificada===true||c.estado==="autorizada"
     })),
     ...pagos.map(p=>({
       fecha:p.fecha,
@@ -1286,7 +1286,7 @@ function mostrarCuentaSeleccionada(){
       <td>${(m.fechaCaptura||m.fecha)?escapar(new Date(m.fechaCaptura||m.fecha).toLocaleString("es-MX")):"—"}${m.fechaCaptura&&m.fecha&&m.fechaCaptura!==m.fecha&&m.tipo==="compra"?"<br><span class='small'>Autorización: "+escapar(new Date(m.fecha).toLocaleString("es-MX"))+"</span>":""}</td>
       <td>${m.tipo==="compra"?"COMPRA":m.tipo==="liquidacion"?"PAGO TOTAL":"ABONO"}</td>
       <td>${m.tipo==="compra"?"+":"−"}$ ${m.importe.toFixed(2)}</td>
-      <td>${m.tipo==="compra"?escapar(m.descripcion)+" · "+String(m.estado||"").toUpperCase():escapar(m.descripcion)+" · Saldo restante: $ "+m.saldoRestante.toFixed(2)+" · Registró: "+escapar(m.registradoPor)}</td>
+      <td>${m.tipo==="compra"?escapar(m.descripcion)+" · "+(m.estado==="rechazada"?"ANULADA":m.verificada?"VERIFICADA":"POR VERIFICAR"):escapar(m.descripcion)+" · Saldo restante: $ "+m.saldoRestante.toFixed(2)+" · Registró: "+escapar(m.registradoPor)}</td>
     </tr>`).join("")}
     </tbody></table>`:"<p class='small' style='padding:14px'>Este empleado todavía no tiene movimientos registrados.</p>";
 }
