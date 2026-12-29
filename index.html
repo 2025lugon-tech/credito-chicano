@@ -1056,20 +1056,6 @@ async function actualizar(){
     document.getElementById("autorizadas").textContent="$"+autorizadas.toFixed(2);
     document.getElementById("total").textContent=compras.length;
 
-    document.getElementById("movimientos").innerHTML=compras.map(c=>{
-      const anulada=c.estado==="rechazada";
-      const verificada=c.verificada===true||c.estado==="autorizada";
-      const estado=anulada?"rejected":verificada?"approved":"pending";
-      const texto=anulada?"ANULADA":verificada?"VERIFICADA":"POR VERIFICAR";
-      return `<tr>
-        <td>${escapar(c.nombre)}<br><span class="small">${escapar(new Date(c.fecha).toLocaleString("es-MX"))}</span></td>
-        <td>${escapar(c.descripcion)}</td>
-        <td>$${Number(c.importe).toFixed(2)}</td>
-        <td><span class="status ${estado}">${texto}</span></td>
-        <td>${!anulada&&!verificada?`<button class="gold" onclick="validar(\'${c.id}\',\'verificada\')">Marcar verificada</button>`:"—"}</td>
-      </tr>`;
-    }).join("") || "<tr><td colspan=\'5\'>Todavía no hay compras registradas.</td></tr>";
-
     document.getElementById("listaCreditos").innerHTML=
       creditos.map(c=>`
         <p>${escapar(c.nombre||c.id)} —
