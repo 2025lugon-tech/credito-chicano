@@ -660,8 +660,8 @@ main{max-width:1500px;width:min(96%,1500px);padding:clamp(14px,2.3vw,32px);margi
     </div>
 
     <div class="grid dashboard-stats">
-      <div class="stat"><span class="stat-label">Compras pendientes</span><strong id="pendientes">0</strong><span class="stat-foot">Requieren revisión</span></div>
-      <div class="stat"><span class="stat-label">Compras autorizadas</span><strong id="autorizadas">$0.00</strong><span class="stat-foot">Importe acumulado</span></div>
+      <div class="stat"><span class="stat-label">Compras por verificar</span><strong id="pendientes">0</strong><span class="stat-foot">Requieren revisión</span></div>
+      <div class="stat"><span class="stat-label">Importe de compras registradas</span><strong id="autorizadas">$0.00</strong><span class="stat-foot">Importe acumulado</span></div>
       <div class="stat"><span class="stat-label">Movimientos registrados</span><strong id="total">0</strong><span class="stat-foot">Historial de compras</span></div>
     </div>
 
@@ -1070,22 +1070,18 @@ async function actualizar(){
     document.getElementById("total").textContent=compras.length;
 
     document.getElementById("movimientos").innerHTML=compras.map(c=>{
-      const estado=c.estado==="pendiente"?"pending":
-        c.estado==="autorizada"?"approved":"rejected";
-      const texto=c.estado==="pendiente"?"PENDIENTE":
-        c.estado==="autorizada"?"AUTORIZADA":"RECHAZADA";
-
+      const anulada=c.estado==="rechazada";
+      const verificada=c.verificada===true||c.estado==="autorizada";
+      const estado=anulada?"rejected":verificada?"approved":"pending";
+      const texto=anulada?"ANULADA":verificada?"VERIFICADA":"POR VERIFICAR";
       return `<tr>
         <td>${escapar(c.nombre)}<br><span class="small">${escapar(new Date(c.fecha).toLocaleString("es-MX"))}</span></td>
         <td>${escapar(c.descripcion)}</td>
         <td>$${Number(c.importe).toFixed(2)}</td>
         <td><span class="status ${estado}">${texto}</span></td>
-        <td>${c.estado==="pendiente"?
-          `<button class="gold" onclick="validar('${c.id}','autorizada')">Autorizar</button>
-           <button class="secondary" onclick="validar('${c.id}','rechazada')">Rechazar</button>`:"—"}
-        </td>
+        <td>${!anulada&&!verificada?`<button class="gold" onclick="validar(\'${c.id}\',\'verificada\')">Marcar verificada</button>`:"—"}</td>
       </tr>`;
-    }).join("") || "<tr><td colspan='5'>Todavía no hay compras registradas.</td></tr>";
+    }).join("") || "<tr><td colspan=\'5\'>Todavía no hay compras registradas.</td></tr>";
 
     document.getElementById("listaCreditos").innerHTML=
       creditos.map(c=>`
