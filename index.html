@@ -756,6 +756,34 @@ section{scroll-margin-top:90px}
 /* EXPEDIENTE INDIVIDUAL PREMIUM */
 .expediente-panel{overflow:hidden}.expediente-toolbar{display:flex;align-items:end;justify-content:space-between;gap:14px;margin:8px 0 18px}.expediente-select{flex:1;max-width:520px}.expediente-resumen{background:linear-gradient(135deg,rgba(197,31,43,.13),rgba(214,173,85,.07));border:1px solid rgba(214,173,85,.25);border-radius:16px;padding:20px;margin-bottom:18px}.expediente-empty{min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;color:var(--muted)}.expediente-empty strong{color:var(--white);font-size:17px}.expediente-empty p{margin:0}.expediente-identidad{display:flex;align-items:center;gap:15px;flex-wrap:wrap}.expediente-avatar{width:54px;height:54px;border-radius:16px;background:linear-gradient(145deg,#c51f2b,#6f1119);border:1px solid var(--gold);display:grid;place-items:center;font-size:24px;font-weight:800}.expediente-identidad h3{margin:4px 0 8px;font-size:21px}.expediente-deuda{margin-left:auto;min-width:210px;text-align:right;display:flex;flex-direction:column;gap:4px}.expediente-deuda span,.expediente-deuda small{font-size:11px;color:var(--muted)}.expediente-deuda strong{font-size:30px;color:var(--gold)}.expediente-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}.expediente-metric{padding:13px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(0,0,0,.24);display:flex;flex-direction:column;gap:7px}.expediente-metric span{font-size:12px;color:var(--muted)}.expediente-metric strong{font-size:19px}.expediente-cycle{border-top:1px solid rgba(255,255,255,.1);margin-top:16px;padding-top:13px;color:var(--muted);font-size:13px}.expediente-paybox{padding:18px;border:1px solid rgba(214,173,85,.25);border-radius:14px;background:rgba(214,173,85,.045);margin-bottom:24px}.expediente-paybox h3,.expediente-list-head h3{margin:4px 0}.expediente-paybox p,.expediente-list-head p{margin:0;color:var(--muted);font-size:12px}.expediente-payfields{display:flex;align-items:end;gap:12px;margin-top:14px}.expediente-payfields>div{flex:1;max-width:300px}.expediente-list-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:24px 0 12px}.expediente-saldos{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.expediente-saldos>p{margin:0;padding:14px;border:1px solid rgba(255,255,255,.08);border-radius:12px}.expediente-filtros{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:12px 0}.expediente-filtros>div{min-width:160px}.expediente-count{padding:10px;color:var(--muted);font-size:12px;border-bottom:1px solid rgba(255,255,255,.08)}.expediente-detalle{font-size:12px;color:var(--muted);line-height:1.55;margin-top:7px}.exp-cargo{color:#f0b0b0}.exp-pago{color:#9be0ad}@media(max-width:650px){.expediente-toolbar,.expediente-payfields{align-items:stretch;flex-direction:column}.expediente-toolbar button,.expediente-payfields button{width:100%}.expediente-deuda{margin-left:0;text-align:left;width:100%;margin-top:10px}.expediente-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.expediente-list-head{align-items:start;flex-direction:column}.expediente-filtros>div{flex:1;min-width:130px}}
 @media print{body.imprimir-expediente{background:#fff!important;color:#111!important}body.imprimir-expediente *{visibility:hidden!important}body.imprimir-expediente #expedientePanel,body.imprimir-expediente #expedientePanel *{visibility:visible!important}body.imprimir-expediente #expedientePanel{position:absolute!important;left:0!important;top:0!important;width:100%!important;background:#fff!important;color:#111!important;border:0!important;box-shadow:none!important}body.imprimir-expediente .expediente-paybox,body.imprimir-expediente .expediente-toolbar button,body.imprimir-expediente .expediente-filtros,body.imprimir-expediente #listaSaldos{display:none!important}body.imprimir-expediente .expediente-resumen,body.imprimir-expediente .expediente-metric{background:#fff!important;color:#111!important;border:1px solid #bbb!important}body.imprimir-expediente .expediente-identidad h3,body.imprimir-expediente .expediente-metric strong,body.imprimir-expediente .expediente-deuda strong{color:#111!important}body.imprimir-expediente table{width:100%;border-collapse:collapse}body.imprimir-expediente th,body.imprimir-expediente td{color:#111!important;border:1px solid #bbb!important;padding:7px!important;font-size:10px}}
+
+/* Más espacio y jerarquía visual en el expediente individual */
+.expediente-resumen{padding:30px;margin-bottom:26px;border-radius:18px}
+.expediente-identidad{gap:22px;min-height:112px;padding:8px 4px 22px}
+.expediente-avatar{width:68px;height:68px;border-radius:18px;font-size:29px}
+.expediente-identidad h3{font-size:25px;margin:7px 0 10px}
+.expediente-deuda{min-width:260px;padding:17px 22px;border:1px solid rgba(214,173,85,.24);border-radius:14px;background:rgba(0,0,0,.2)}
+.expediente-deuda span{font-size:12px;letter-spacing:1px}
+.expediente-deuda strong{font-size:38px;line-height:1.2}
+.expediente-deuda small{font-size:12px}
+.expediente-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:8px}
+.expediente-metric{padding:21px 22px;min-height:94px;justify-content:center;gap:10px}
+.expediente-metric span{font-size:13px}
+.expediente-metric strong{font-size:25px}
+.expediente-cycle{margin-top:22px;padding:18px 4px 2px;font-size:14px;line-height:1.6}
+.expediente-paybox{padding:25px;margin-bottom:30px}
+.expediente-list-head{margin:32px 0 16px}
+@media(max-width:650px){
+ .expediente-resumen{padding:20px}
+ .expediente-identidad{gap:14px;padding-bottom:18px}
+ .expediente-avatar{width:58px;height:58px}
+ .expediente-identidad h3{font-size:21px}
+ .expediente-deuda{min-width:100%;padding:16px;text-align:left}
+ .expediente-deuda strong{font-size:32px}
+ .expediente-metrics{grid-template-columns:1fr;gap:10px}
+ .expediente-metric{min-height:78px;padding:16px}
+ .expediente-cycle{padding-top:14px}
+}
 </style>
 </head>
 
