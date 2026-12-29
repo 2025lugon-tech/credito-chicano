@@ -863,22 +863,13 @@ async function cargarEmpleadosRegistro(){
   }
 }
 
-async function cargarSaldoEmpleadoVista(){
+function cargarSaldoEmpleadoVista(){
   const nombre=document.getElementById("nombre")?.value?.trim();
   const contenedor=document.getElementById("saldoEmpleadoVista");
   if(!contenedor)return;
-  if(!nombre){contenedor.textContent='Selecciona tu nombre para consultar tu saldo.';return;}
-  contenedor.textContent='Consultando saldo...';
-  try{
-    const clave=idEmpleado(nombre);
-    const resultados=await Promise.all([db.collection("compras").where("nombre","==",nombre).get(),db.collection("creditos").doc(clave).get()]);
-    const docs=resultados[0].docs, snap=resultados[1], credito=snap.exists?snap.data():{};
-    const inicio=credito.inicioCiclo?new Date(credito.inicioCiclo).getTime():0;
-    const cargos=docs.map(d=>d.data()).filter(c=>c.estado!=="rechazada"&&new Date(c.fecha||0).getTime()>=inicio).reduce((t,c)=>t+Number(c.importe||0),0);
-    const pagos=(Array.isArray(credito.pagos)?credito.pagos:[]).filter(p=>p.tipo!=="total"&&new Date(p.fecha||0).getTime()>=inicio).reduce((t,p)=>t+Number(p.importe||0),0);
-    const saldo=Math.max(0,cargos-pagos), bloqueada=credito.creditoLleno===true;
-    contenedor.innerHTML='<div class="stat"><span class="stat-label">Saldo pendiente por pagar</span><strong style="font-size:30px;color:'+(saldo>0?"#f0c56f":"#8ee0a5")+'">$ '+saldo.toFixed(2)+'</strong><p><span class="status '+(bloqueada?"full":saldo>0?"pending":"active")+'">'+(bloqueada?"CRÉDITO LLENO / BLOQUEADO":saldo>0?"SALDO PENDIENTE":"AL CORRIENTE")+'</span></p></div>';
-  }catch(error){console.error(error);contenedor.textContent='No se pudo consultar el saldo. Verifica los permisos de Firestore.';}
+  contenedor.innerHTML=nombre
+    ? '<p class="small" style="padding:14px">Por seguridad, el saldo individual lo consulta la supervisora o el administrador. Tus compras se registran inmediatamente y se suman a tu cuenta.</p>'
+    : '<p class="small" style="padding:14px">Selecciona tu nombre para continuar.</p>';
 }
 async function registrar(){
   ocultarMensaje("mensajeEmpleado");
@@ -923,8 +914,8 @@ async function registrar(){
     document.getElementById("descripcion").value="";
     document.getElementById("importe").value="";
 
-    await cargarSaldoEmpleadoVista();
-    mensaje("mensajeEmpleado","Compra registrada y sumada a tu saldo. Queda pendiente únicamente la verificación de supervisión.","success");
+    mensaje("mensajeEmpleado","Compra registrada correctamente. Se sumó a la cuenta y queda pendiente únicamente la verificación de supervisión.","success");
+    cargarSaldoEmpleadoVista();
 
   }catch(error){
     console.error(error);
