@@ -598,19 +598,19 @@ main{max-width:1500px;width:min(96%,1500px);padding:clamp(14px,2.3vw,32px);margi
   <div class="panel">
     <h2>Registrar compra a crédito</h2>
     <div class="notice">
-      Todas las compras requieren autorización de la supervisora.
+      Las compras se registran y se suman al saldo al momento de capturarlas. La supervisora únicamente verifica que correspondan a lo solicitado.
     </div>
 
     <label>Nombre del empleado</label>
-    <select id="nombre" onchange="cargarMisCompras()">
+    <select id="nombre" onchange="cargarSaldoEmpleadoVista()">
       <option value="">Cargando empleados...</option>
     </select>
     <p id="estadoListaEmpleados" class="small">Selecciona tu nombre de la lista.</p>
 
     <div class="panel" style="margin-top:22px;background:#100f0e">
-      <h3 style="margin-top:0">Mis compras registradas</h3>
-      <p class="small">Consulta tus compras, fecha y hora de captura, importe y estado de autorización.</p>
-      <div id="misCompras" class="table-wrap">
+      <h3 style="margin-top:0">Consulta de saldo</h3>
+      <p class="small">Selecciona tu nombre para consultar cuánto tienes pendiente por pagar.</p>
+      <div id="saldoEmpleadoVista" class="table-wrap">
         <p class="small" style="padding:14px">Selecciona tu nombre para consultar tus compras.</p>
       </div>
     </div>
@@ -625,7 +625,7 @@ main{max-width:1500px;width:min(96%,1500px);padding:clamp(14px,2.3vw,32px);margi
       REGISTRAR COMPRA
     </button>
     <div id="mensajeEmpleado" class="message"></div>
-    <p class="small">Tu compra quedará pendiente hasta ser validada.</p>
+    <p class="small">El importe se sumará a tu saldo inmediatamente. La supervisora verificará el registro después.</p>
   </div>
 </section>
 
@@ -863,27 +863,23 @@ async function cargarEmpleadosRegistro(){
   }
 }
 
-async function cargarMisCompras(){
+async async function cargarSaldoEmpleadoVista(){
   const nombre=document.getElementById("nombre")?.value?.trim();
-  const contenedor=document.getElementById("misCompras");
-  if(!contenedor) return;
-  if(!nombre){
-    contenedor.innerHTML='<p class="small" style="padding:14px">Selecciona tu nombre para consultar tus compras.</p>';
-    return;
-  }
-  contenedor.innerHTML='<p class="small" style="padding:14px">Consultando movimientos...</p>';
+  const contenedor=document.getElementById("saldoEmpleadoVista");
+  if(!contenedor)return;
+  if(!nombre){contenedor.textContent='Selecciona tu nombre para consultar tu saldo.';return;}
+  contenedor.textContent='Consultando saldo...';
   try{
-    const snap=await db.collection("compras").where("nombre","==",nombre).get();
-    const registros=snap.docs.map(d=>d.data()).sort((a,b)=>new Date(b.fecha||0)-new Date(a.fecha||0));
-    contenedor.innerHTML=registros.length?'<table><thead><tr><th>Fecha y hora</th><th>Compra</th><th>Importe</th><th>Estado</th></tr></thead><tbody>'+
-      registros.map(c=>'<tr><td>'+escapar(c.fecha?new Date(c.fecha).toLocaleString("es-MX"):"—")+'</td><td>'+escapar(c.descripcion||"Compra")+'</td><td>$ '+Number(c.importe||0).toFixed(2)+'</td><td>'+escapar(String(c.estado||"pendiente").toUpperCase())+'</td></tr>').join("")+
-      '</tbody></table>':'<p class="small" style="padding:14px">No hay compras registradas para este nombre.</p>';
-  }catch(error){
-    console.error("No se pudo cargar el historial del empleado:",error);
-    contenedor.innerHTML='<p class="small" style="padding:14px">No se pudo consultar el historial. Verifica los permisos de lectura de Firestore.</p>';
-  }
+    const clave=idEmpleado(nombre);
+    const resultados=await Promise.all([db.collection("compras").where("nombre","==",nombre).get(),db.collection("creditos").doc(clave).get()]);
+    const docs=resultados[0].docs, snap=resultados[1], credito=snap.exists?snap.data():{};
+    const inicio=credito.inicioCiclo?new Date(credito.inicioCiclo).getTime():0;
+    const cargos=docs.map(d=>d.data()).filter(c=>c.estado!=="rechazada"&&new Date(c.fecha||0).getTime()>=inicio).reduce((t,c)=>t+Number(c.importe||0),0);
+    const pagos=(Array.isArray(credito.pagos)?credito.pagos:[]).filter(p=>p.tipo!=="total"&&new Date(p.fecha||0).getTime()>=inicio).reduce((t,p)=>t+Number(p.importe||0),0);
+    const saldo=Math.max(0,cargos-pagos), bloqueada=credito.creditoLleno===true;
+    contenedor.innerHTML='<div class="stat"><span class="stat-label">Saldo pendiente por pagar</span><strong style="font-size:30px;color:'+(saldo>0?"#f0c56f":"#8ee0a5")+'">$ '+saldo.toFixed(2)+'</strong><p><span class="status '+(bloqueada?"full":saldo>0?"pending":"active")+'">'+(bloqueada?"CRÉDITO LLENO / BLOQUEADO":saldo>0?"SALDO PENDIENTE":"AL CORRIENTE")+'</span></p></div>';
+  }catch(error){console.error(error);contenedor.textContent='No se pudo consultar el saldo. Verifica los permisos de Firestore.';}
 }
-
 async function registrar(){
   ocultarMensaje("mensajeEmpleado");
 
@@ -923,15 +919,16 @@ async function registrar(){
       descripcion:descripcion,
       importe:importe,
       fecha:new Date().toISOString(),
-      estado:"pendiente",
+      estado:"registrada",
+      verificada:false,
       creditId:creditId
     });
 
     document.getElementById("descripcion").value="";
     document.getElementById("importe").value="";
 
-    await cargarMisCompras();
-    mensaje("mensajeEmpleado","Compra registrada correctamente. Está pendiente de autorización. El historial se actualizó.","success");
+    await cargarSaldoEmpleadoVista();
+    mensaje("mensajeEmpleado","Compra registrada y sumada a tu saldo. Queda pendiente únicamente la verificación de supervisión.","success");
 
   }catch(error){
     console.error(error);
@@ -1017,7 +1014,7 @@ async function actualizar(){
     compras=comprasSnap.docs.map(d=>({id:d.id,...d.data()}));
     creditos=creditosSnap.docs.map(d=>({id:d.id,...d.data()}));
 
-    const pendientes=compras.filter(c=>c.estado==="pendiente").length;
+    const pendientes=compras.filter(c=>c.estado!=="rechazada"&&c.verificada!==true&&c.estado!=="autorizada").length;
 
     const esAdmin = rolActual === "Administrador";
     document.getElementById("soloAdministrador").classList.toggle("hidden",!esAdmin);
@@ -1065,7 +1062,7 @@ async function actualizar(){
     selector.style.opacity="1";
     if(empleados.some(e=>e.nombre===seleccionado)) selector.value=seleccionado;
     const autorizadas=compras
-      .filter(c=>c.estado==="autorizada")
+      .filter(c=>c.estado!=="rechazada")
       .reduce((s,c)=>s+Number(c.importe||0),0);
 
     document.getElementById("pendientes").textContent=pendientes;
@@ -1182,19 +1179,14 @@ async function eliminarEmpleado(empleadoDocId,creditDocId,nombre){
 }
 
 async function validar(id,estado){
-  if(!confirm("¿Confirmas esta acción?"))return;
-
+  if(rolActual!=="Administrador"&&rolActual!=="Supervisora"){alert("Solo supervisión o administración pueden verificar compras.");return;}
+  if(estado!=="verificada")return;
+  if(!confirm("¿Confirmas que verificaste que esta compra sí fue solicitada por el empleado?"))return;
   try{
-    const cambios={estado:estado};
-    if(estado==="autorizada") cambios.fechaAutorizacion=new Date().toISOString();
-    await db.collection("compras").doc(id).update(cambios);
+    await db.collection("compras").doc(id).update({verificada:true,fechaVerificacion:new Date().toISOString(),verificadaPor:auth.currentUser?.email||rolActual,verificadaPorRol:rolActual});
     await actualizar();
-  }catch(error){
-    console.error(error);
-    alert("No se pudo actualizar la compra.");
-  }
+  }catch(error){console.error(error);alert('No se pudo marcar la compra como verificada.');}
 }
-
 
 function obtenerCreditoEmpleado(nombre){
   const clave=idEmpleado(nombre);
@@ -1207,8 +1199,8 @@ function calcularSaldoEmpleado(nombre, creditoData){
   const clave=idEmpleado(nombre);
   const cargos=compras.filter(c=>
     idEmpleado(c.nombre||"")===clave &&
-    c.estado==="autorizada" &&
-    new Date(c.fechaAutorizacion||c.fecha||0).getTime()>=inicio
+    c.estado!=="rechazada" &&
+    new Date(c.fecha||0).getTime()>=inicio
   );
   const pagos=Array.isArray(credito.pagos)?credito.pagos:[];
   const cargosTotal=cargos.reduce((s,c)=>s+Number(c.importe||0),0);
