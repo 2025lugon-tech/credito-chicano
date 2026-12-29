@@ -1378,7 +1378,7 @@ function calcularSaldoEmpleado(nombre, creditoData){
   const pagos=Array.isArray(credito.pagos)?credito.pagos:[];
   const cargosTotal=cargos.reduce((s,c)=>s+Number(c.importe||0),0);
   const pagosTotal=pagos
-    .filter(p=>p.tipo!=="total" && new Date(p.fecha||0).getTime()>=inicio)
+    .filter(p=>new Date(p.fecha||0).getTime()>=inicio)
     .reduce((s,p)=>s+Number(p.importe||0),0);
   return {credito,cargos,cargosTotal,pagosTotal,saldo:Math.max(0,cargosTotal-pagosTotal)};
 }
