@@ -1253,13 +1253,18 @@ async function actualizar(){
     document.getElementById("deudaTotal").textContent="$"+deudaPendiente.toFixed(2);
     document.getElementById("empleadosDeuda").textContent=empleadosConDeuda;
 
+    const creditosVisibles=creditos.filter(c=>{
+      const clave=idEmpleado(c.nombre||c.id);
+      const ficha=empleadosBase.find(e=>idEmpleado(e.nombre||e.id)===clave);
+      return !ficha || ficha.activo!==false;
+    });
     document.getElementById("listaCreditos").innerHTML=
-      creditos.map(c=>`
+      creditosVisibles.map(c=>`
         <p>${escapar(c.nombre||c.id)} —
         <span class="status ${c.creditoLleno?"full":"active"}">
         ${c.creditoLleno?"CRÉDITO LLENO":"ACTIVO"}
         </span></p>
-      `).join("") || "<p class='small'>Todavía no hay estados de crédito configurados.</p>";
+      `).join("") || "<p class='small'>No hay créditos de empleados activos.</p>";
 
     renderCuentas(empleados);
 
