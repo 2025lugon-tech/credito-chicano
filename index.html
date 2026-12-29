@@ -602,10 +602,18 @@ main{max-width:1500px;width:min(96%,1500px);padding:clamp(14px,2.3vw,32px);margi
     </div>
 
     <label>Nombre del empleado</label>
-    <select id="nombre">
+    <select id="nombre" onchange="cargarMisCompras()">
       <option value="">Cargando empleados...</option>
     </select>
     <p id="estadoListaEmpleados" class="small">Selecciona tu nombre de la lista.</p>
+
+    <div class="panel" style="margin-top:22px;background:#100f0e">
+      <h3 style="margin-top:0">Mis compras registradas</h3>
+      <p class="small">Consulta tus compras, fecha y hora de captura, importe y estado de autorización.</p>
+      <div id="misCompras" class="table-wrap">
+        <p class="small" style="padding:14px">Selecciona tu nombre para consultar tus compras.</p>
+      </div>
+    </div>
 
     <label>Descripción de la compra</label>
     <input id="descripcion" placeholder="Productos que llevaste">
@@ -919,11 +927,11 @@ async function registrar(){
       creditId:creditId
     });
 
-    document.getElementById("nombre").value="";
     document.getElementById("descripcion").value="";
     document.getElementById("importe").value="";
 
-    mensaje("mensajeEmpleado","Compra registrada correctamente. Está pendiente de autorización.","success");
+    await cargarMisCompras();
+    mensaje("mensajeEmpleado","Compra registrada correctamente. Está pendiente de autorización. El historial se actualizó.","success");
 
   }catch(error){
     console.error(error);
