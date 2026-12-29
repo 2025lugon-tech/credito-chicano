@@ -1204,7 +1204,8 @@ async function actualizar(){
     document.getElementById("panelEmpleados").classList.toggle("hidden",false);
     const empleadosSnap = await db.collection("empleados").get();
     const empleadosBase = empleadosSnap.docs.map(d=>({id:d.id,...d.data()}));
-    // Conservar el ID REAL del documento Firestore para borrar aunque no coincida con el nombre.
+    // Excluir empleados dados de baja, incluso si conservan compras o créditos históricos.
+    const empleadosInactivos = new Set(empleadosBase.filter(e=>e.activo===false).map(e=>idEmpleado(e.nombre||e.id)));
     const empleadosMap = new Map();
     empleadosBase.filter(e=>e.activo!==false).forEach(e=>{
       const nombre=String(e.nombre||e.id).trim();
@@ -1216,21 +1217,20 @@ async function actualizar(){
     });
     creditos.forEach(c=>{
       const nombre=String(c.nombre||c.id).trim(), clave=idEmpleado(nombre);
-      if(nombre && clave && !empleadosMap.has(clave))
+      if(nombre && clave && !empleadosInactivos.has(clave) && !empleadosMap.has(clave))
         empleadosMap.set(clave,{nombre:nombre,empleadoDocId:null,creditDocId:c.id});
     });
-    // También recuperar nombres que ya tienen compras, aunque el registro de empleado
-    // se haya guardado anteriormente con otro ID o falte su ficha.
+    // Recuperar nombres con compras antiguas solo si no fueron dados de baja.
     compras.forEach(c=>{
       const nombre=String(c.nombre||"").trim(), clave=idEmpleado(nombre);
-      if(nombre && clave && !empleadosMap.has(clave))
+      if(nombre && clave && !empleadosInactivos.has(clave) && !empleadosMap.has(clave))
         empleadosMap.set(clave,{nombre:nombre,empleadoDocId:null,creditDocId:creditos.find(x=>x.id===clave || idEmpleado(x.nombre||x.id)===clave)?.id || clave});
     });
     const empleados=[...empleadosMap.values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
     document.getElementById("listaEmpleados").innerHTML = empleados.map(e=>
       `<div class="employee-row">
         <div class="employee-info"><strong>${escapar(e.nombre)}</strong><span class="status active">REGISTRADO</span></div>
-        ${(rolActual==="Administrador"||rolActual==="Supervisora")?`<button class="danger" onclick="eliminarEmpleado('${escapar(e.empleadoDocId||"")}','${escapar(e.creditDocId||"")}','${escapar(e.nombre)}')">ELIMINAR</button>`:""}
+        ${(rolActual==="Administrador"||rolActual==="Supervisora")?`<button class="danger" onclick="eliminarEmpleado('${escapar(e.empleadoDocId||"")}','${escapar(e.creditDocId||"")}','${escapar(e.nombre)}')">DAR DE BAJA</button>`:""}
       </div>`
     ).join("") || "<p class='small'>Aún no hay empleados registrados.</p>";
     const selector=document.getElementById("empleadoControl");
@@ -1328,19 +1328,21 @@ async function agregarEmpleado(){
 }
 
 async function eliminarEmpleado(empleadoDocId,creditDocId,nombre){
-  if(rolActual!=="Administrador" && rolActual!=="Supervisora"){ alert("No tienes permiso para eliminar empleados."); return; }
-  if(!confirm("¿Eliminar a "+nombre+" del registro de empleados?\\n\\nSe eliminará su ficha y su configuración de crédito. El historial de compras se conservará.")) return;
+  if(rolActual!=="Administrador" && rolActual!=="Supervisora"){ alert("No tienes permiso para dar de baja empleados."); return; }
+  if(!confirm("¿Dar de baja a "+nombre+"? Ya no aparecerá en la lista de empleados ni podrá registrar nuevas compras. Su historial y saldo se conservarán.")) return;
   try{
-    const tareas=[];
-    if(empleadoDocId) tareas.push(db.collection("empleados").doc(empleadoDocId).delete());
-    if(creditDocId) tareas.push(db.collection("creditos").doc(creditDocId).delete());
-    if(!tareas.length) throw new Error("No se encontró el documento que se debe eliminar.");
-    await Promise.all(tareas);
+    const docId=empleadoDocId || idEmpleado(nombre);
+    await db.collection("empleados").doc(docId).set({
+      nombre:nombre,
+      activo:false,
+      fechaBaja:new Date().toISOString(),
+      bajaPor:auth.currentUser?.email||rolActual
+    },{merge:true});
     await actualizar();
-    alert("Empleado eliminado correctamente. El historial de compras se conservó.");
+    alert("Empleado dado de baja. Su historial de compras y saldo se conservaron.");
   }catch(error){
-    console.error("Error al eliminar empleado:",error);
-    alert("No se pudo eliminar: "+(error.code||error.message||"error desconocido")+". Verifica las reglas publicadas de empleados y creditos.");
+    console.error("Error al dar de baja empleado:",error);
+    alert("No se pudo dar de baja: "+(error.code||error.message||"error desconocido")+". Revisa los permisos de escritura de la colección empleados en Firestore.");
   }
 }
 
