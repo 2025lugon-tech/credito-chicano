@@ -925,6 +925,85 @@ tr:last-child td{border-bottom:0}
   *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
 
+
+/* ===== Paleta oficial: negro, rojo vino y oro champagne ===== */
+:root{
+  --bg:#090A0C;
+  --panel:#171619;
+  --red:#791D29;
+  --gold:#D9BD83;
+  --white:#F4F0E8;
+  --muted:#AAA39A;
+  --line:#49343A;
+}
+html,body{background-color:#090A0C;color:#F4F0E8}
+body{
+  background:
+    radial-gradient(ellipse at 50% -12%,rgba(121,29,41,.25),transparent 44%),
+    linear-gradient(145deg,#090A0C 0%,#121013 55%,#090A0C 100%);
+  color:#F4F0E8;
+}
+header{
+  background:linear-gradient(115deg,#090A0C 0%,#281116 48%,#090A0C 100%);
+  border-bottom:1px solid rgba(217,189,131,.58);
+  box-shadow:0 16px 44px rgba(0,0,0,.5);
+}
+.logo,.brand-copy .logo,h2,h3,th{color:#D9BD83}
+header p{color:#F4F0E8}
+main{background:rgba(13,12,15,.88);border-color:rgba(217,189,131,.22)}
+nav{
+  background:linear-gradient(135deg,#191418,#0C0B0E);
+  border-color:rgba(217,189,131,.24);
+}
+nav button,button:not(.secondary):not(.gold){
+  background:linear-gradient(135deg,#8D2935,#641722);
+  border:1px solid #A34B55;
+  color:#FFF9F2;
+}
+nav button.gold,button.gold{
+  background:linear-gradient(135deg,#E8D2A5,#C5A66A);
+  border:1px solid #F0DDB8;
+  color:#211A10;
+}
+button.secondary{background:linear-gradient(135deg,#343036,#222025);border:1px solid #51474B;color:#F4F0E8}
+button.danger{background:linear-gradient(135deg,#8D2935,#641722);border-color:#A34B55;color:#fff}
+.panel,.module-card,.tab-panel{
+  background:linear-gradient(145deg,rgba( thirty,26,29,.98),rgba(16,14,17,.99));
+  background:linear-gradient(145deg,#211A1D,#100E11);
+  border-color:rgba(217,189,131,.24);
+  box-shadow:0 16px 38px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.025);
+}
+.stat,.employee-row,.expediente-metric{
+  background:linear-gradient(135deg,#211A1D,#111014);
+  border-color:rgba(217,189,131,.2);
+}
+.stat{border-left-color:#D9BD83}
+label{color:#E7DCCB}
+input,select,textarea,#empleadoControl,#estadoCredito{
+  background:#0D0C0F;
+  color:#F4F0E8;
+  border-color:#59434A;
+}
+input:focus,select:focus,textarea:focus{
+  border-color:#D9BD83;
+  box-shadow:0 0 0 3px rgba(217,189,131,.16);
+}
+input::placeholder,textarea::placeholder{color:#9C9290}
+.notice{
+  background:linear-gradient(100deg,#321A20,#1C1519);
+  border-color:#8A5960;
+  border-left-color:#D9BD83;
+  color:#F4E4C4;
+}
+.pending{background:#59431E;color:#F4D99D}
+.approved,.active,.success{background:#244B39;color:#BDE5CB}
+.rejected,.full,.error{background:#57202A;color:#FFD0D2}
+th{background:#2A2024}
+td,th{border-bottom-color:rgba(217,189,131,.13)}
+.table-wrap{border-color:rgba(217,189,131,.2)}
+h2{border-bottom-color:rgba(217,189,131,.35)}
+footer{color:#B9A98D}
+
 </style>
 </head>
 
