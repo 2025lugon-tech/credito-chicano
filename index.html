@@ -1347,7 +1347,6 @@ body > main > #panelAdmin{
     </div>
 
     <div class="grid dashboard-stats">
-      <div class="stat"><span class="stat-label">Compras registradas</span><strong id="comprasRegistradas">0</strong><span class="stat-foot">Registros de crédito</span></div>
       <div class="stat"><span class="stat-label">Deuda total pendiente</span><strong id="deudaTotal">$0.00</strong><span class="stat-foot">Saldo actual menos abonos</span></div>
       <div class="stat"><span class="stat-label">Empleados con deuda</span><strong id="empleadosDeuda">0</strong><span class="stat-foot">Tienen saldo por pagar</span></div>
     </div>
@@ -1837,7 +1836,6 @@ async function actualizar(){
     const deudaPendiente=saldosEmpleados.reduce((s,saldo)=>s+saldo,0);
     const empleadosConDeuda=saldosEmpleados.filter(saldo=>saldo>0.009).length;
 
-    document.getElementById("comprasRegistradas").textContent=compras.filter(c=>c.estado!=="rechazada").length;
     document.getElementById("deudaTotal").textContent="$"+deudaPendiente.toFixed(2);
     document.getElementById("empleadosDeuda").textContent=empleadosConDeuda;
 
