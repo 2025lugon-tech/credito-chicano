@@ -1069,6 +1069,60 @@ footer{color:#B9A98D}
   #panelAdmin .expediente-resumen{padding:18px!important}
 }
 
+
+/* ===== CORRECCIÓN DE ANCHO REAL DEL PANEL ===== */
+@media (min-width: 851px){
+  body > main{
+    box-sizing:border-box!important;
+    width:94vw!important;
+    max-width:1800px!important;
+    margin:24px auto!important;
+    padding:32px!important;
+  }
+  body > main > #panelAdmin{
+    display:block;
+    box-sizing:border-box!important;
+    width:100%!important;
+    max-width:none!important;
+    margin:0!important;
+  }
+  #panelAdmin .dashboard-head,
+  #panelAdmin .dashboard-stats,
+  #panelAdmin .workspace{
+    width:100%!important;
+    max-width:none!important;
+  }
+  #panelAdmin .workspace{
+    display:grid!important;
+    grid-template-columns:minmax(270px,310px) minmax(0,1fr)!important;
+    gap:28px!important;
+    align-items:start!important;
+  }
+  #panelAdmin .workspace-content,
+  #panelAdmin .tab-panel,
+  #panelAdmin .module-card,
+  #panelAdmin .expediente-panel{
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+  }
+  #panelAdmin .workspace-nav{width:100%!important;box-sizing:border-box!important}
+  #panelAdmin .dashboard-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  #panelAdmin .quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media (min-width:851px) and (max-width:1100px){
+  body > main{width:96vw!important;padding:22px!important}
+  #panelAdmin .workspace{grid-template-columns:235px minmax(0,1fr)!important;gap:18px!important}
+  #panelAdmin .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media (max-width:850px){
+  body > main{width:calc(100% - 20px)!important;max-width:none!important;margin:12px auto!important}
+  #panelAdmin{width:100%!important;max-width:none!important}
+  #panelAdmin .workspace{width:100%!important;max-width:none!important;grid-template-columns:1fr!important}
+  #panelAdmin .workspace-content,#panelAdmin .tab-panel,#panelAdmin .module-card{width:100%!important;max-width:none!important;box-sizing:border-box!important}
+}
+
 </style>
 </head>
 
