@@ -1615,7 +1615,9 @@ async function registrarCompraSupervisora(){
   if(!nombre || !descripcion || !Number.isFinite(importe) || importe<=0){
     mensaje(mensajeId,"Selecciona un empleado y completa la descripción y el importe.","error"); return;
   }
-  const creditId=idEmpleado(nombre); boton.disabled=true;
+  const claveEmpleado=idEmpleado(nombre);
+  const creditId=(creditos.find(c=>c.id===claveEmpleado || idEmpleado(c.nombre||c.id)===claveEmpleado)?.id)||claveEmpleado;
+  boton.disabled=true;
   try{
     const creditoSnap=await db.collection("creditos").doc(creditId).get();
     if(creditoSnap.exists && creditoSnap.data().creditoLleno===true){
