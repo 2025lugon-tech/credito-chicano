@@ -1398,9 +1398,14 @@ async function entrar(rolEsperado){
     }catch(e){ console.error(e); }
     const texto = error.message === "ROL_INCORRECTO"
       ? "Esta cuenta no corresponde al acceso seleccionado."
-      : error.code === "auth/wrong-password" || error.code === "auth/invalid-credential"
-        ? "Correo o contraseña incorrectos."
-        : "Esta cuenta no está autorizada. Revisa su perfil y permisos.";
+      : error.message === "USUARIO_NO_AUTORIZADO"
+        ? "El usuario no existe en la colección usuarios o está inactivo."
+        : error.code === "auth/wrong-password" || error.code === "auth/invalid-credential"
+          ? "Correo o contraseña incorrectos."
+          : "Error de acceso: " + (error.code || "sin código") + " · " + (error.message || "sin detalle");
+    document.getElementById("loginAdmin").classList.remove("hidden");
+    document.getElementById("loginSuper").classList.remove("hidden");
+    document.getElementById("panelAdmin").classList.add("hidden");
     mensaje(mensajeId,texto,"error");
   }
 }
@@ -1495,8 +1500,9 @@ async function actualizar(){
     await cargarAclaraciones();
 
   }catch(error){
-    console.error(error);
-    alert("No se pudieron cargar los datos. Revisa las reglas de Firestore.");
+    console.error("Error al actualizar el panel:",error);
+    const detalle = (error.code || "sin código") + " · " + (error.message || "sin detalle");
+    alert("No se pudieron cargar los datos del panel.\n\nDetalle técnico: " + detalle + "\n\nNo se modificó ningún registro.");
   }
 }
 
