@@ -1169,6 +1169,38 @@ footer{color:#B9A98D}
   main > #panelAdmin > .dashboard-head{width:100%!important;max-width:none!important;box-sizing:border-box!important}
 }
 
+
+ 
+/* ===== ANCHO REAL DE ESCRITORIO: CONTENEDOR Y MÓDULOS ===== */
+@media (min-width: 851px){
+  html,body{width:100%;min-width:0}
+  body > main{
+    display:block!important;width:calc(100vw - 48px)!important;max-width:none!important;
+    margin:24px 24px!important;padding:clamp(22px,2vw,36px)!important;box-sizing:border-box!important;
+  }
+  body > main > #panelAdmin{
+    display:block!important;width:100%!important;max-width:none!important;margin:0!important;box-sizing:border-box!important;
+  }
+  #panelAdmin > .dashboard-head,#panelAdmin > .dashboard-stats,#panelAdmin > .workspace{
+    width:100%!important;max-width:none!important;box-sizing:border-box!important;
+  }
+  #panelAdmin > .workspace{
+    display:grid!important;grid-template-columns:300px minmax(0,1fr)!important;gap:28px!important;align-items:start!important;
+  }
+  #panelAdmin .workspace-nav{width:100%!important;min-width:0!important}
+  #panelAdmin .workspace-content,#panelAdmin .workspace-content > .tab-panel,
+  #panelAdmin .workspace-content > .tab-panel > .panel,#panelAdmin .workspace-content .module-card{
+    width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;
+  }
+  #panelAdmin .workspace-content > .tab-panel > .panel,#panelAdmin .workspace-content .module-card{
+    padding:clamp(26px,2vw,38px)!important;
+  }
+}
+@media (max-width:850px){
+  body > main{width:calc(100% - 20px)!important;max-width:none!important;margin:12px auto!important}
+  #panelAdmin > .workspace{display:grid!important;grid-template-columns:1fr!important}
+}
+
 </style>
 </head>
 
