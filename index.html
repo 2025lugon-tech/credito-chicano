@@ -1774,12 +1774,6 @@ async function actualizar(){
         empleadosMap.set(clave,{nombre:nombre,empleadoDocId:null,creditDocId:creditos.find(x=>x.id===clave || idEmpleado(x.nombre||x.id)===clave)?.id || clave});
     });
     const empleados=[...empleadosMap.values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
-    const selectorCompraSuper=document.getElementById("nombreCompraSuper");
-    if(selectorCompraSuper){
-      const elegido=selectorCompraSuper.value;
-      selectorCompraSuper.innerHTML='<option value="">'+(empleados.length?'Selecciona un empleado':'No hay empleados activos')+'</option>'+empleados.map(e=>'<option value="'+escapar(e.nombre)+'">'+escapar(e.nombre)+'</option>').join("");
-      if(empleados.some(e=>e.nombre===elegido)) selectorCompraSuper.value=elegido;
-    }
     document.getElementById("listaEmpleados").innerHTML = empleados.map(e=>
       `<div class="employee-row">
         <div class="employee-info"><strong>${escapar(e.nombre)}</strong><span class="status active">REGISTRADO</span></div>
