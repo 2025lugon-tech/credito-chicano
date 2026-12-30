@@ -1347,7 +1347,7 @@ body > main > #panelAdmin{
     </div>
 
     <div class="grid dashboard-stats">
-      <div class="stat"><span class="stat-label">Compras por verificar</span><strong id="pendientes">0</strong><span class="stat-foot">Requieren revisión</span></div>
+      <div class="stat"><span class="stat-label">Compras registradas</span><strong id="comprasRegistradas">0</strong><span class="stat-foot">Registros de crédito</span></div>
       <div class="stat"><span class="stat-label">Deuda total pendiente</span><strong id="deudaTotal">$0.00</strong><span class="stat-foot">Saldo actual menos abonos</span></div>
       <div class="stat"><span class="stat-label">Empleados con deuda</span><strong id="empleadosDeuda">0</strong><span class="stat-foot">Tienen saldo por pagar</span></div>
     </div>
@@ -1360,7 +1360,7 @@ body > main > #panelAdmin{
         <button class="workspace-tab" data-tab="creditos" onclick="showAdminTab('creditos')"><span class="tab-icon">◈</span>Control de crédito</button>
         <button class="workspace-tab" data-tab="cuentas" onclick="showAdminTab('cuentas')"><span class="tab-icon">＄</span>Cuentas y pagos</button>
         <button class="workspace-tab supervisor-only-tab" data-tab="capturar" onclick="showAdminTab('capturar')"><span class="tab-icon">＋</span>Registrar compra</button>
-        <button class="workspace-tab" data-tab="compras" onclick="showAdminTab('compras')"><span class="tab-icon">▤</span>Supervisión de compras</button>
+        <button class="workspace-tab" data-tab="compras" onclick="showAdminTab('compras')"><span class="tab-icon">▤</span>Compras registradas</button>
         <button class="workspace-tab admin-only-tab" data-tab="solicitudes" onclick="showAdminTab('solicitudes')"><span class="tab-icon">⚑</span>Reportes de compras no reconocidas</button>
         <button class="workspace-tab admin-only-tab" data-tab="usuarios" onclick="showAdminTab('usuarios')"><span class="tab-icon">⚙</span>Usuarios y respaldos</button>
         <div class="nav-help"><strong>EL CHICANO</strong><span>Gestión interna de personal</span></div>
@@ -1370,11 +1370,11 @@ body > main > #panelAdmin{
         <section class="tab-panel" id="tab-resumen">
           <div class="section-heading"><div><span class="eyebrow">VISTA GENERAL</span><h2>Actividad del sistema</h2><p>Indicadores y accesos rápidos para la operación diaria.</p></div></div>
           <div class="quick-grid">
-            <button class="quick-card" onclick="showAdminTab('compras')"><span class="quick-symbol">✓</span><strong>Revisar compras</strong><small>Autoriza o rechaza solicitudes pendientes.</small><span class="quick-link">IR A VALIDACIÓN →</span></button>
+            <button class="quick-card" onclick="showAdminTab('compras')"><span class="quick-symbol">▤</span><strong>Consultar compras</strong><small>Revisa los registros y reporta compras no reconocidas.</small><span class="quick-link">VER COMPRAS →</span></button>
             <button class="quick-card" onclick="showAdminTab('empleados')"><span class="quick-symbol">♙</span><strong>Administrar personal</strong><small>Registra empleados y consulta el directorio.</small><span class="quick-link">VER PERSONAL →</span></button>
             <button class="quick-card" onclick="showAdminTab('creditos')"><span class="quick-symbol">◈</span><strong>Estados de crédito</strong><small>Cierra o reactiva el crédito de un empleado.</small><span class="quick-link">GESTIONAR CRÉDITOS →</span></button>
           </div>
-          <div class="info-strip"><span class="info-mark">i</span><div><strong>Flujo de autorización</strong><p>Las compras se suman al crédito al registrarse. Supervisión confirma si el empleado las reconoce; cualquier anulación requiere autorización del administrador.</p></div></div>
+          <div class="info-strip"><span class="info-mark">i</span><div><strong>Registro de compras</strong><p>Las compras se suman al crédito inmediatamente. Si un empleado no reconoce una compra, supervisión puede enviar un reporte al administrador para su revisión.</p></div></div>
         </section>
 
         <section class="tab-panel hidden" id="tab-empleados">
@@ -1412,7 +1412,7 @@ body > main > #panelAdmin{
 <div id="resumenCuenta" class="expediente-resumen"><div class="expediente-empty"><strong>Selecciona un empleado</strong><p>Su expediente aparecerá aquí.</p></div></div>
 <div class="expediente-paybox"><div><span class="eyebrow">REGISTRO DE PAGO</span><h3>Registrar abono o liquidación</h3><p>El importe no puede superar el saldo pendiente.</p></div><div class="expediente-payfields"><div><label for="importePago">Importe ($)</label><input id="importePago" type="number" min="0.01" step="0.01" placeholder="0.00"></div><button class="gold" onclick="registrarPago()">GUARDAR PAGO / ABONO</button></div><div id="mensajePago" class="message"></div></div>
 <div class="expediente-list-head"><h3>Saldos actuales del personal</h3><span class="small">Deuda vigente después de abonos</span></div><div id="listaSaldos" class="credit-list expediente-saldos"></div>
-<div class="expediente-list-head"><div><h3>Historial de movimientos</h3><p class="small">Compras, verificaciones, rechazos, abonos y liquidaciones.</p></div></div>
+<div class="expediente-list-head"><div><h3>Historial de movimientos</h3><p class="small">Compras registradas, reportes, abonos y liquidaciones.</p></div></div>
 <div class="expediente-filtros"><div><label for="filtroExpDesde">Desde</label><input type="date" id="filtroExpDesde" onchange="renderHistorialExpediente()"></div><div><label for="filtroExpHasta">Hasta</label><input type="date" id="filtroExpHasta" onchange="renderHistorialExpediente()"></div><button class="secondary" type="button" onclick="limpiarFiltrosExpediente()">VER TODO</button></div>
 <div id="historialEmpleado" class="table-wrap expediente-historial"><p class="small" style="padding:14px">Selecciona un empleado para consultar su historial.</p></div>
 </div></section>
@@ -1435,11 +1435,11 @@ body > main > #panelAdmin{
 
         <section class="tab-panel hidden" id="tab-compras">
           <div class="panel module-card">
-            <div class="module-title"><div><span class="eyebrow">REGISTRO POR EMPLEADO</span><h2>Compras individuales</h2><p>Selecciona a un empleado para revisar únicamente sus compras, con fecha y hora de cada registro.</p></div><span class="module-icon">▤</span></div>
+            <div class="module-title"><div><span class="eyebrow">REGISTRO POR EMPLEADO</span><h2>Compras individuales</h2><p>Consulta las compras registradas. Si el empleado no reconoce alguna, supervisión puede reportarla al administrador.</p></div><span class="module-icon">▤</span></div>
             <label>Seleccionar empleado</label>
             <select id="empleadoMovimientos" onchange="mostrarMovimientosEmpleado()"><option value="">Selecciona un empleado</option></select>
             <div id="resumenMovimientosEmpleado" class="info-strip" style="margin-top:16px"><span class="info-mark">i</span><div><strong>Sin empleado seleccionado</strong><p>Elige un empleado para ver sus registros individuales.</p></div></div>
-            <div class="table-toolbar"><strong>Detalle de compras del empleado</strong><span class="small">Más recientes primero</span></div>
+            <div class="table-toolbar"><strong>Compras registradas del empleado</strong><span class="small">Más recientes primero</span></div>
             <div class="table-wrap">
               <table><thead><tr><th>Fecha y hora</th><th>Compra anotada</th><th>Importe</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="movimientosEmpleado"><tr><td colspan="5">Selecciona un empleado.</td></tr></tbody></table>
             </div>
@@ -1667,7 +1667,7 @@ async function registrar(){
     document.getElementById("descripcion").value="";
     document.getElementById("importe").value="";
 
-    mensaje("mensajeEmpleado","Compra registrada correctamente. El importe se sumó inmediatamente a tu crédito. La supervisión solo confirma si reconoces la compra.","success");
+    mensaje("mensajeEmpleado","Compra registrada correctamente. El importe se sumó inmediatamente a tu crédito. Si no reconoces la compra, solicita a supervisión que envíe un reporte al administrador.","success");
     cargarSaldoEmpleadoVista();
 
   }catch(error){
@@ -1781,8 +1781,7 @@ async function actualizar(){
     solicitudesCompra=solicitudesSnap.docs.map(d=>({id:d.id,...d.data()}));
     if(rolActual==="Administrador") renderSolicitudesAnulacion();
 
-    const pendientes=compras.filter(c=>c.estado!=="rechazada"&&c.verificada!==true&&c.estado!=="autorizada").length;
-
+ 
     const esAdmin = rolActual === "Administrador";
     document.getElementById("soloAdministrador").classList.toggle("hidden",!esAdmin);
     if(esAdmin){ await cargarUsuarios(); }
@@ -1838,7 +1837,7 @@ async function actualizar(){
     const deudaPendiente=saldosEmpleados.reduce((s,saldo)=>s+saldo,0);
     const empleadosConDeuda=saldosEmpleados.filter(saldo=>saldo>0.009).length;
 
-    document.getElementById("pendientes").textContent=pendientes;
+    document.getElementById("comprasRegistradas").textContent=compras.filter(c=>c.estado!=="rechazada").length;
     document.getElementById("deudaTotal").textContent="$"+deudaPendiente.toFixed(2);
     document.getElementById("empleadosDeuda").textContent=empleadosConDeuda;
 
