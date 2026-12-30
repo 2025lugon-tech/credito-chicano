@@ -2083,20 +2083,24 @@ let movimientosExpedienteActual=[];
 let nombreExpedienteActual="";
 function fechaLocalISO(valor){const d=new Date(valor);if(Number.isNaN(d.getTime()))return "";return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function mostrarCuentaSeleccionada(){
- const nombre=document.getElementById("empleadoPago").value,resumen=document.getElementById("resumenCuenta"),historial=document.getElementById("historialEmpleado");
+ const nombre=document.getElementById("empleadoPago").value;
+ const resumen=document.getElementById("resumenCuenta");
+ const historial=document.getElementById("historialEmpleado");
  nombreExpedienteActual=nombre;movimientosExpedienteActual=[];
- if(!nombre){resumen.innerHTML='<div class="expediente-empty"><strong>Selecciona un empleado</strong><p>Su expediente aparecerá aquí.</p></div>';historial.innerHTML='<p class="small" style="padding:14px">Selecciona un empleado para consultar su historial.</p>';return;}
+ if(!nombre){
+  resumen.innerHTML='<div class="expediente-empty"><strong>Selecciona un empleado</strong><p>Su expediente aparecerá aquí.</p></div>';
+  historial.innerHTML='<p class="small" style="padding:14px">Selecciona un empleado para consultar su historial.</p>';return;
+ }
  const estado=calcularSaldoEmpleado(nombre),credito=estado.credito||{},pagos=Array.isArray(credito.pagos)?credito.pagos:[];
- const cs=compras.filter(c=>idEmpleado(c.nombre||"")===idEmpleado(nombre));
- const pendientes=cs.filter(c=>c.estado!=="rechazada"&&c.verificada!==true&&c.estado!=="autorizada");
- const verificadas=cs.filter(c=>c.verificada===true||c.estado==="autorizada"),anuladas=cs.filter(c=>c.estado==="rechazada");
+ const cs=comprasDelEmpleado(nombre,credito);
  const inicio=credito.inicioCiclo?new Date(credito.inicioCiclo).getTime():0;
  const pagosCiclo=pagos.filter(p=>p.tipo!=="total"&&new Date(p.fecha||0).getTime()>=inicio);
  const abonado=pagosCiclo.reduce((n,p)=>n+Number(p.importe||0),0);
+ const reportesPendientes=solicitudesCompra.filter(x=>x.estado==="pendiente"&&cs.some(c=>c.id===x.compraId)).length;
  resumen.innerHTML='<div class="expediente-identidad"><div class="expediente-avatar">'+escapar(nombre.trim().charAt(0).toUpperCase())+'</div><div><span class="eyebrow">EXPEDIENTE INDIVIDUAL</span><h3>'+escapar(nombre)+'</h3><span class="status '+(estado.saldo>0?'pending':'active')+'">'+(estado.saldo>0?'CON SALDO PENDIENTE':'AL CORRIENTE')+'</span></div><div class="expediente-deuda"><span>DEUDA ACTUAL</span><strong>$ '+estado.saldo.toFixed(2)+'</strong><small>Saldo después de abonos</small></div></div>'+
  '<div class="expediente-metrics"><div class="expediente-metric"><span>Abonado en ciclo actual</span><strong>$ '+abonado.toFixed(2)+'</strong></div><div class="expediente-metric"><span>Movimientos de pago</span><strong>'+pagos.length+'</strong></div></div>'+
- '<div class="expediente-cycle"><strong>Ciclo actual:</strong> '+(credito.inicioCiclo?escapar(new Date(credito.inicioCiclo).toLocaleDateString("es-MX")):"Historial completo")+' · Compras del ciclo: $ '+estado.cargosTotal.toFixed(2)+'</div>';
- movimientosExpedienteActual=cs.map(c=>({fecha:c.fecha,tipo:"compra",descripcion:c.descripcion||"Compra",importe:Number(c.importe||0),estado:c.estado,verificada:c.verificada===true||c.estado==="autorizada",fechaVerificacion:c.fechaVerificacion,verificadaPor:c.verificadaPor})).concat(pagos.map(p=>({fecha:p.fecha,tipo:p.tipo==="total"?"liquidacion":"abono",importe:Number(p.importe||0),saldoRestante:Number(p.saldoRestante||0),registradoPor:p.registradoPor||"Usuario autorizado",registradoPorRol:p.registradoPorRol||""}))).sort((x,y)=>new Date(y.fecha||0)-new Date(x.fecha||0));
+ '<div class="expediente-cycle"><strong>Ciclo actual:</strong> '+(credito.inicioCiclo?escapar(new Date(credito.inicioCiclo).toLocaleDateString("es-MX")):"Historial completo")+' · Compras del ciclo: $ '+estado.cargosTotal.toFixed(2)+' · Reportes pendientes: '+reportesPendientes+'</div>';
+ movimientosExpedienteActual=cs.map(c=>({fecha:c.fecha,tipo:"compra",descripcion:c.descripcion||"Compra",importe:Number(c.importe||0),estado:c.estado,modificadaPor:c.modificadaPor,fechaModificacion:c.fechaModificacion})).concat(pagos.map(p=>({fecha:p.fecha,tipo:p.tipo==="total"?"liquidacion":"abono",importe:Number(p.importe||0),saldoRestante:Number(p.saldoRestante||0),registradoPor:p.registradoPor||"Usuario autorizado",registradoPorRol:p.registradoPorRol||""}))).sort((x,y)=>new Date(y.fecha||0)-new Date(x.fecha||0));
  renderHistorialExpediente();
 }
 function renderHistorialExpediente(){
@@ -2106,10 +2110,10 @@ function renderHistorialExpediente(){
  if(!rows.length){box.innerHTML='<p class="small" style="padding:18px">No hay movimientos dentro del periodo seleccionado.</p>';return;}
  let html='<div class="expediente-count">'+rows.length+' movimiento(s) · Más recientes primero</div><table><thead><tr><th>Fecha y hora</th><th>Movimiento</th><th>Importe</th><th>Estado / detalle</th></tr></thead><tbody>';
  rows.forEach(m=>{
-  const compra=m.tipo==="compra",estado=compra?(m.estado==="rechazada"?"ANULADA":m.verificada?"VERIFICADA":"POR VERIFICAR"):(m.tipo==="liquidacion"?"LIQUIDACIÓN":"ABONO");
-  const clase=compra?(m.estado==="rechazada"?"rejected":m.verificada?"approved":"pending"):(m.tipo==="liquidacion"?"approved":"active");
+  const compra=m.tipo==="compra",estado=compra?(m.estado==="rechazada"?"ANULADA":"REGISTRADA"):(m.tipo==="liquidacion"?"LIQUIDACIÓN":"ABONO");
+  const clase=compra?(m.estado==="rechazada"?"rejected":"approved"):(m.tipo==="liquidacion"?"approved":"active");
   let detalle=compra?escapar(m.descripcion)+" · "+estado:( "Saldo restante: $ "+Number(m.saldoRestante||0).toFixed(2)+" · Registró: "+escapar(m.registradoPor)+(m.registradoPorRol?" ("+escapar(m.registradoPorRol)+")":""));
-  if(compra&&m.fechaVerificacion)detalle+='<br><small>Verificada: '+escapar(new Date(m.fechaVerificacion).toLocaleString("es-MX"))+' por '+escapar(m.verificadaPor||"Supervisión")+'</small>';
+  if(compra&&m.modificadaPor)detalle+='<br><small>Corregida: '+escapar(new Date(m.fechaModificacion).toLocaleString("es-MX"))+' por '+escapar(m.modificadaPor)+'</small>';
   html+='<tr><td>'+(m.fecha?escapar(new Date(m.fecha).toLocaleString("es-MX")):"—")+'</td><td><strong>'+(compra?"COMPRA":m.tipo==="liquidacion"?"PAGO TOTAL":"ABONO")+'</strong></td><td><strong class="'+(compra?"exp-cargo":"exp-pago")+'">'+(compra?"+":"−")+'$ '+m.importe.toFixed(2)+'</strong></td><td><span class="status '+clase+'">'+estado+'</span><div class="expediente-detalle">'+detalle+'</div></td></tr>';
  });
  box.innerHTML=html+'</tbody></table>';
