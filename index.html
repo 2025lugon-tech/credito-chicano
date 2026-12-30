@@ -1228,7 +1228,7 @@ function showPage(p){
     alert("No se pudo abrir el acceso: falta un elemento de la página. Recarga el sitio.");
     return;
   }
-  if(p!=="empleado" && p!=="administrador" && p!=="supervisora") return;
+  if(!["empleado","administrador","supervisora"].includes(p)) return;
   empleado.classList.toggle("hidden",p!=="empleado");
   acceso.classList.toggle("hidden",p==="empleado");
   admin.classList.toggle("hidden",p!=="administrador" || rolActual!==null);
@@ -1414,13 +1414,10 @@ async function entrar(rolEsperado){
     const texto = error.message === "ROL_INCORRECTO"
       ? "Esta cuenta no corresponde al acceso seleccionado."
       : error.message === "USUARIO_NO_AUTORIZADO"
-        ? "El usuario no existe en la colección usuarios o está inactivo."
+        ? "El perfil de esta cuenta no existe o está inactivo."
         : error.code === "auth/wrong-password" || error.code === "auth/invalid-credential"
           ? "Correo o contraseña incorrectos."
-          : "Error de acceso: " + (error.code || "sin código") + " · " + (error.message || "sin detalle");
-    document.getElementById("loginAdmin").classList.remove("hidden");
-    document.getElementById("loginSuper").classList.remove("hidden");
-    document.getElementById("panelAdmin").classList.add("hidden");
+          : "Error ("+(error.code||"sin código")+"): "+(error.message||"No se pudo iniciar sesión.");
     mensaje(mensajeId,texto,"error");
   }
 }
@@ -1515,9 +1512,9 @@ async function actualizar(){
     await cargarAclaraciones();
 
   }catch(error){
-    console.error("Error al actualizar el panel:",error);
-    const detalle = (error.code || "sin código") + " · " + (error.message || "sin detalle");
-    alert("No se pudieron cargar los datos del panel.\n\nDetalle técnico: " + detalle + "\n\nNo se modificó ningún registro.");
+    console.error(error);
+    const detalle=(error.code||"sin código")+" · "+(error.message||"sin detalle");
+    alert("No se pudieron cargar los datos: "+detalle+". No se modificó ningún registro.");
   }
 }
 
@@ -1606,8 +1603,7 @@ async function validar(id,estado){
     await db.collection("compras").doc(id).update({verificada:true,fechaVerificacion:new Date().toISOString(),verificadaPor:auth.currentUser?.email||rolActual,verificadaPorRol:rolActual});
     await actualizar();
   }catch(error){console.error(error);alert('No se pudo marcar la compra como verificada.');}
-}
-
+} 
 
 async function solicitarAclaracion(compraId){
   if(rolActual!=="Supervisora"){alert("Solo la supervisora puede solicitar aclaraciones.");return;}
@@ -1616,8 +1612,14 @@ async function solicitarAclaracion(compraId){
   if(detalle===null)return;
   if(!detalle.trim()){alert("Escribe el motivo de la aclaración.");return;}
   try{
-    await db.collection("aclaraciones_compras").add({compraId,empleado:compra.nombre||"",descripcionCompra:compra.descripcion||"Compra",importe:Number(compra.importe||0),mensaje:detalle.trim(),estado:"pendiente",fecha:new Date().toISOString()});
-    await cargarAclaraciones();alert("Solicitud enviada al administrador.");
+    await db.collection("aclaraciones_compras").add({
+      compraId:compraId, empleado:compra.nombre||"",
+      descripcionCompra:compra.descripcion||"Compra",
+      importe:Number(compra.importe||0), mensaje:detalle.trim(),
+      estado:"pendiente", fecha:new Date().toISOString()
+    });
+    await cargarAclaraciones();
+    alert("Solicitud enviada al administrador.");
   }catch(error){console.error(error);alert("No se pudo enviar. Revisa los permisos de Firestore para aclaraciones_compras.");}
 }
 async function cargarAclaraciones(){
@@ -1627,10 +1629,13 @@ async function cargarAclaraciones(){
     aclaracionesCompras=snap.docs.map(d=>({id:d.id,...d.data()}));
     if(!aclaracionesCompras.length){box.innerHTML='<p class="small">No hay solicitudes de aclaración.</p>';return;}
     box.innerHTML=aclaracionesCompras.map(a=>{
-      const atendida=a.estado==="atendida",fecha=a.fecha?new Date(a.fecha).toLocaleString("es-MX"):"";
+      const atendida=a.estado==="atendida";
+      const fecha=a.fecha?new Date(a.fecha).toLocaleString("es-MX"):"";
       const respuesta=a.respuesta?'<p><strong>Respuesta del administrador:</strong> '+escapar(a.respuesta)+'</p>':"";
       const boton=rolActual==="Administrador"&&!atendida?'<p><button class="gold" onclick="responderAclaracion(\''+a.id+'\')">Responder solicitud</button></p>':"";
       return '<div class="stat" style="margin:10px 0"><strong>'+escapar(a.empleado||"Empleado")+' · 
+
+function obtenerCreditoEmpleado(nombre){
   const clave=idEmpleado(nombre);
   return creditos.find(c=>c.id===clave || idEmpleado(c.nombre||c.id)===clave) || {id:clave,nombre:nombre};
 }
@@ -1691,7 +1696,8 @@ function mostrarMovimientosEmpleado(){
     cuerpo.innerHTML='<tr><td colspan="5">Selecciona un empleado.</td></tr>';
     return;
   }
-  const registros=compras.filter(c=>idEmpleado(c.nombre||"")===idEmpleado(nombre)).sort((a,b)=>new Date(b.fecha||0)-new Date(a.fecha||0));
+  const registros=compras.filter(c=>idEmpleado(c.nombre||"")===idEmpleado(nombre))
+    .sort((a,b)=>new Date(b.fecha||0)-new Date(a.fecha||0));
   const total=registros.filter(c=>c.estado!=="rechazada").reduce((sum,c)=>sum+Number(c.importe||0),0);
   resumen.innerHTML='<div><strong>'+escapar(nombre)+'</strong><p>'+registros.length+' registros · Total de compras no anuladas: $ '+total.toFixed(2)+'</p></div>';
   cuerpo.innerHTML=registros.map(c=>{
@@ -1889,14 +1895,23 @@ async function salir(){
 </html>
 +Number(a.importe||0).toFixed(2)+'</strong><p>'+escapar(a.descripcionCompra||"Compra")+' · '+escapar(fecha)+'</p><p>'+escapar(a.mensaje||"")+'</p>'+respuesta+'<span class="status '+(atendida?"approved":"pending")+'">'+(atendida?"ATENDIDA":"PENDIENTE")+'</span>'+boton+'</div>';
     }).join("");
-  }catch(error){console.error(error);box.innerHTML='<p class="small">No se pudieron cargar solicitudes. Verifica permisos de lectura de aclaraciones_compras.</p>';}
+  }catch(error){
+    console.error(error);
+    box.innerHTML='<p class="small">No se pudieron cargar solicitudes. ('+escapar(error.code||error.message||"error") +')</p>';
+  }
 }
 async function responderAclaracion(id){
   if(rolActual!=="Administrador"){alert("Solo el administrador puede responder.");return;}
   const respuesta=prompt("Escribe la respuesta para la supervisora:","");
-  if(respuesta===null)return;if(!respuesta.trim()){alert("Escribe una respuesta.");return;}
-  try{await db.collection("aclaraciones_compras").doc(id).update({respuesta:respuesta.trim(),estado:"atendida",fechaRespuesta:new Date().toISOString()});await cargarAclaraciones();alert("Respuesta guardada.");}
-  catch(error){console.error(error);alert("No se pudo guardar la respuesta. Revisa los permisos de Firestore.");}
+  if(respuesta===null)return;
+  if(!respuesta.trim()){alert("Escribe una respuesta.");return;}
+  try{
+    await db.collection("aclaraciones_compras").doc(id).update({
+      respuesta:respuesta.trim(),estado:"atendida",fechaRespuesta:new Date().toISOString()
+    });
+    await cargarAclaraciones();
+    alert("Respuesta guardada.");
+  }catch(error){console.error(error);alert("No se pudo guardar la respuesta. Revisa los permisos de Firestore.");}
 }
 async function editarCompra(id){
   if(rolActual!=="Administrador"){alert("Solo el administrador puede modificar compras.");return;}
@@ -1906,8 +1921,14 @@ async function editarCompra(id){
   const textoImporte=prompt("Modificar importe:",String(compra.importe||""));if(textoImporte===null)return;
   const importe=Number(textoImporte);if(!Number.isFinite(importe)||importe<=0){alert("Indica un importe mayor que cero.");return;}
   if(!confirm("¿Guardar los cambios de esta compra?"))return;
-  try{await db.collection("compras").doc(id).update({descripcion:descripcion.trim(),importe:Number(importe.toFixed(2)),modificadoEn:new Date().toISOString(),modificadoPorRol:"Administrador"});await actualizar();alert("Compra modificada correctamente.");}
-  catch(error){console.error(error);alert("No se pudo modificar. Verifica los permisos de escritura en Firestore.");}
+  try{
+    await db.collection("compras").doc(id).update({
+      descripcion:descripcion.trim(),importe:Number(importe.toFixed(2)),
+      modificadoEn:new Date().toISOString(),modificadoPorRol:"Administrador"
+    });
+    await actualizar();
+    alert("Compra modificada correctamente.");
+  }catch(error){console.error(error);alert("No se pudo modificar. Verifica los permisos de escritura en Firestore.");}
 }
 
 function obtenerCreditoEmpleado(nombre){
@@ -1971,7 +1992,8 @@ function mostrarMovimientosEmpleado(){
     cuerpo.innerHTML='<tr><td colspan="5">Selecciona un empleado.</td></tr>';
     return;
   }
-  const registros=compras.filter(c=>idEmpleado(c.nombre||"")===idEmpleado(nombre)).sort((a,b)=>new Date(b.fecha||0)-new Date(a.fecha||0));
+  const registros=compras.filter(c=>idEmpleado(c.nombre||"")===idEmpleado(nombre))
+    .sort((a,b)=>new Date(b.fecha||0)-new Date(a.fecha||0));
   const total=registros.filter(c=>c.estado!=="rechazada").reduce((sum,c)=>sum+Number(c.importe||0),0);
   resumen.innerHTML='<div><strong>'+escapar(nombre)+'</strong><p>'+registros.length+' registros · Total de compras no anuladas: $ '+total.toFixed(2)+'</p></div>';
   cuerpo.innerHTML=registros.map(c=>{
@@ -1980,11 +2002,7 @@ function mostrarMovimientosEmpleado(){
     const estado=anulada?"rejected":verificada?"approved":"pending";
     const texto=anulada?"ANULADA":verificada?"VERIFICADA":"POR VERIFICAR";
     const fecha=c.fecha?new Date(c.fecha).toLocaleString("es-MX"):"Fecha no disponible";
-    const acciones=[];
-    if(!anulada&&!verificada)acciones.push('<button class="gold" onclick="validar(\''+c.id+'\',\'verificada\')">Marcar verificada</button>');
-    if(rolActual==="Supervisora")acciones.push('<button class="secondary" onclick="solicitarAclaracion(\''+c.id+'\')">Solicitar aclaración</button>');
-    if(rolActual==="Administrador")acciones.push('<button class="secondary" onclick="editarCompra(\''+c.id+'\')">Modificar</button>');
-    return '<tr><td>'+escapar(fecha)+'</td><td>'+escapar(c.descripcion||"Compra")+'</td><td>$ '+Number(c.importe||0).toFixed(2)+'</td><td><span class="status '+estado+'">'+texto+'</span></td><td>'+ (acciones.join(" ")||"—") +'</td></tr>';
+    return '<tr><td>'+escapar(fecha)+'</td><td>'+escapar(c.descripcion||"Compra")+'</td><td>$ '+Number(c.importe||0).toFixed(2)+'</td><td><span class="status '+estado+'">'+texto+'</span></td><td>'+(!anulada&&!verificada?'<button class="gold" onclick="validar(\''+c.id+'\',\'verificada\')">Marcar verificada</button>':"—")+'</td></tr>';
   }).join("")||'<tr><td colspan="5">Este empleado todavía no tiene compras registradas.</td></tr>';
 }
 
