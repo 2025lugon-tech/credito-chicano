@@ -2005,11 +2005,34 @@ async function corregirCompraDesdeReporte(id){
   if(!descripcion||!Number.isFinite(importe)||importe<=0){alert("Indica descripción e importe válidos.");return;}
   if(!confirm("¿Guardar la corrección en la compra original? El expediente y el saldo se actualizarán."))return;
   try{
-    await db.collection("compras").doc(reporte.compraId).update({
+    const compraRef=db.collection("compras").doc(reporte.compraId);
+    const compraSnap=await compraRef.get();
+    if(!compraSnap.exists)throw new Error("COMPRA_NO_EXISTE");
+    const compraActual=compraSnap.data();
+    const importeAnterior=Number(compraActual.importe||0);
+    const fechaCorreccion=new Date().toISOString();
+    const creditoCompra=obtenerCreditoEmpleado(compraActual.nombre||reporte.nombre||"");
+    const inicioCiclo=creditoCompra.inicioCiclo?new Date(creditoCompra.inicioCiclo).getTime():0;
+    const fechaCompra=new Date(compraActual.fecha||0).getTime();
+    const ajustesActuales=Array.isArray(compraActual.ajustesImporte)?compraActual.ajustesImporte:[];
+    const cambiosCompra={
       descripcion:descripcion,importe:Number(importe.toFixed(2)),
       modificadaPor:auth.currentUser?.email||"Administrador",
-      modificadaPorUid:auth.currentUser?.uid||"",fechaModificacion:new Date().toISOString()
-    });
+      modificadaPorUid:auth.currentUser?.uid||"",fechaModificacion:fechaCorreccion
+    };
+    // Si la compra ya pertenecía a un ciclo que se liquidó, registrar solo
+    // la diferencia como cargo del ciclo actual, conservando el pago total previo.
+    if(fechaCompra<inicioCiclo){
+      const diferencia=Number((importe-importeAnterior).toFixed(2));
+      if(Math.abs(diferencia)>=0.01){
+        cambiosCompra.ajustesImporte=[...ajustesActuales,{
+          importe:diferencia,fecha:fechaCorreccion,
+          importeAnterior:importeAnterior,importeCorregido:Number(importe.toFixed(2)),
+          registradoPor:auth.currentUser?.email||"Administrador"
+        }];
+      }
+    }
+    await compraRef.update(cambiosCompra);
     await db.collection("aclaraciones_compras").doc(id).update({
       estado:"corregida",descripcionCorregida:descripcion,importeCorregido:Number(importe.toFixed(2)),
       fechaResolucion:new Date().toISOString(),resueltaPor:auth.currentUser?.email||"Administrador",
@@ -2034,25 +2057,30 @@ function calcularSaldoEmpleado(nombre, creditoData){
   const credito=creditoData||obtenerCreditoEmpleado(nombre);
   const inicio=credito.inicioCiclo?new Date(credito.inicioCiclo).getTime():0;
   const anuladasAutorizadas=new Set(solicitudesCompra.filter(x=>x.estado==="autorizada").map(x=>x.compraId));
-  const cargos=comprasDelEmpleado(nombre,credito).filter(c=>
-    c.estado!=="rechazada"&&!anuladasAutorizadas.has(c.id)&&
-    new Date(c.fecha||0).getTime()>=inicio
+  const todas=comprasDelEmpleado(nombre,credito).filter(c=>
+    c.estado!=="rechazada"&&!anuladasAutorizadas.has(c.id)
+  );
+  const cargos=todas.filter(c=>new Date(c.fecha||0).getTime()>=inicio);
+  const ajustes=todas.flatMap(c=>(Array.isArray(c.ajustesImporte)?c.ajustesImporte:[])
+    .filter(a=>new Date(a.fecha||0).getTime()>=inicio)
+    .map(a=>({fecha:new Date(a.fecha).getTime(),tipo:"ajuste",importe:Number(a.importe||0)}))
   );
   const pagos=Array.isArray(credito.pagos)?credito.pagos.filter(p=>
     new Date(p.fecha||0).getTime()>=inicio
   ):[];
-  const cargosTotal=cargos.reduce((s,c)=>s+Number(c.importe||0),0);
+  const cargosTotal=cargos.reduce((s,c)=>s+Number(c.importe||0),0)+ajustes.reduce((s,a)=>s+a.importe,0);
   const pagosTotal=pagos.reduce((s,p)=>s+Number(p.importe||0),0);
-  // Cada pago reduce solo la deuda existente cuando se registró.
-  // Las compras posteriores se suman completas.
+  // Las correcciones de compras de ciclos ya liquidados se cobran como ajustes
+  // en el ciclo actual; nunca se reabre ni se duplica el pago anterior.
   const movimientos=[
     ...cargos.map(c=>({fecha:new Date(c.fecha||0).getTime(),tipo:"compra",importe:Number(c.importe||0)})),
+    ...ajustes,
     ...pagos.map(p=>({fecha:new Date(p.fecha||0).getTime(),tipo:"pago",importe:Number(p.importe||0)}))
   ].sort((a,b)=>a.fecha-b.fecha||(a.tipo==="pago"?-1:1));
   let saldo=0;
   for(const movimiento of movimientos){
-    if(movimiento.tipo==="compra") saldo+=movimiento.importe;
-    else saldo=Math.max(0,saldo-movimiento.importe);
+    if(movimiento.tipo==="pago") saldo=Math.max(0,saldo-movimiento.importe);
+    else saldo=Math.max(0,saldo+movimiento.importe);
   }
   return {credito,cargos,cargosTotal,pagosTotal,saldo:Number(saldo.toFixed(2))};
 }
