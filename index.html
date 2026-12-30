@@ -1123,6 +1123,52 @@ footer{color:#B9A98D}
   #panelAdmin .workspace-content,#panelAdmin .tab-panel,#panelAdmin .module-card{width:100%!important;max-width:none!important;box-sizing:border-box!important}
 }
 
+
+/* ===== SUPERVISION OPERATIVA A TODO EL ANCHO ===== */
+@media(min-width:851px){
+  main > #panelAdmin{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    width:100%!important;
+    max-width:none!important;
+  }
+  main > #panelAdmin > .dashboard-head,
+  main > #panelAdmin > .dashboard-stats,
+  main > #panelAdmin > .workspace{
+    display:flex;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    align-self:stretch!important;
+    box-sizing:border-box!important;
+  }
+  main > #panelAdmin > .dashboard-head{
+    flex:0 0 auto!important;
+    min-height:190px!important;
+    padding:38px 46px!important;
+    margin:0 0 26px!important;
+    border-radius:22px!important;
+  }
+  main > #panelAdmin > .dashboard-head > div:first-child{max-width:78%!important}
+  main > #panelAdmin > .dashboard-head h1{font-size:clamp(38px,3.4vw,52px)!important}
+  main > #panelAdmin > .dashboard-head p{max-width:900px!important;font-size:16px!important}
+  main > #panelAdmin > .dashboard-stats{
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:22px!important;
+    margin:0 0 30px!important;
+  }
+  main > #panelAdmin > .workspace{
+    display:grid!important;
+    grid-template-columns:300px minmax(0,1fr)!important;
+    gap:28px!important;
+  }
+}
+@media(max-width:850px){
+  main > #panelAdmin > .dashboard-head{width:100%!important;max-width:none!important;box-sizing:border-box!important}
+}
+
 </style>
 </head>
 
