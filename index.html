@@ -1374,7 +1374,7 @@ body > main > #panelAdmin{
             <button class="quick-card" onclick="showAdminTab('empleados')"><span class="quick-symbol">♙</span><strong>Administrar personal</strong><small>Registra empleados y consulta el directorio.</small><span class="quick-link">VER PERSONAL →</span></button>
             <button class="quick-card" onclick="showAdminTab('creditos')"><span class="quick-symbol">◈</span><strong>Estados de crédito</strong><small>Cierra o reactiva el crédito de un empleado.</small><span class="quick-link">GESTIONAR CRÉDITOS →</span></button>
           </div>
-          <div class="info-strip"><span class="info-mark">i</span><div><strong>Flujo de autorización</strong><p>Las compras registradas por el personal permanecen pendientes hasta que administración o supervisión las valide.</p></div></div>
+          <div class="info-strip"><span class="info-mark">i</span><div><strong>Flujo de autorización</strong><p>Las compras se suman al crédito al registrarse. Supervisión confirma si el empleado las reconoce; cualquier anulación requiere autorización del administrador.</p></div></div>
         </section>
 
         <section class="tab-panel hidden" id="tab-empleados">
@@ -1608,7 +1608,7 @@ async function registrarCompraSupervisora(){
     });
     document.getElementById("descripcionCompraSuper").value="";
     document.getElementById("importeCompraSuper").value="";
-    mensaje("mensajeCompraSuper","Compra registrada correctamente. Quedó pendiente de validación.","success");
+    mensaje("mensajeCompraSuper","Compra registrada correctamente. El importe se sumó inmediatamente al crédito del empleado. La supervisión solo confirma si fue solicitada.","success");
     await actualizar();
   }catch(error){
     console.error("Error al registrar compra desde supervisión:",error);
@@ -1659,7 +1659,7 @@ async function registrar(){
     document.getElementById("descripcion").value="";
     document.getElementById("importe").value="";
 
-    mensaje("mensajeEmpleado","Compra a crédito registrada correctamente. Se sumó a tu cuenta y queda pendiente de verificación.","success");
+    mensaje("mensajeEmpleado","Compra registrada correctamente. El importe se sumó inmediatamente a tu crédito. La supervisión solo confirma si reconoces la compra.","success");
     cargarSaldoEmpleadoVista();
 
   }catch(error){
