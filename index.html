@@ -1360,7 +1360,8 @@ body > main > #panelAdmin{
         <button class="workspace-tab" data-tab="creditos" onclick="showAdminTab('creditos')"><span class="tab-icon">◈</span>Control de crédito</button>
         <button class="workspace-tab" data-tab="cuentas" onclick="showAdminTab('cuentas')"><span class="tab-icon">＄</span>Cuentas y pagos</button>
         <button class="workspace-tab supervisor-only-tab" data-tab="capturar" onclick="showAdminTab('capturar')"><span class="tab-icon">＋</span>Registrar compra</button>
-        <button class="workspace-tab" data-tab="compras" onclick="showAdminTab('compras')"><span class="tab-icon">▤</span>Validar compras</button>
+        <button class="workspace-tab" data-tab="compras" onclick="showAdminTab('compras')"><span class="tab-icon">▤</span>Supervisión de compras</button>
+        <button class="workspace-tab admin-only-tab" data-tab="solicitudes" onclick="showAdminTab('solicitudes')"><span class="tab-icon">⚑</span>Solicitudes de anulación</button>
         <button class="workspace-tab admin-only-tab" data-tab="usuarios" onclick="showAdminTab('usuarios')"><span class="tab-icon">⚙</span>Usuarios y respaldos</button>
         <div class="nav-help"><strong>EL CHICANO</strong><span>Gestión interna de personal</span></div>
       </aside>
@@ -1445,6 +1446,7 @@ body > main > #panelAdmin{
           </div>
         </section>
 
+        <section class="tab-panel hidden" id="tab-solicitudes"><div class="panel module-card"><h2>Solicitudes de anulación</h2><p>El importe permanece en el crédito hasta que el administrador autorice.</p><div id="listaSolicitudesAnulacion"><p class="small">Cargando solicitudes...</p></div></div></section>
         <section class="tab-panel hidden" id="tab-usuarios">
           <div id="soloAdministrador" class="panel module-card">
             <div class="module-title"><div><span class="eyebrow">SEGURIDAD Y CONTROL</span><h2>Usuarios y respaldos</h2><p>Administra los accesos autorizados y protege la información del sistema.</p></div><span class="module-icon">⚙</span></div>
@@ -1485,6 +1487,7 @@ const UID_SUPERVISORA = "foWXV2OHPjXaLyrV84eb8BzzesO2";
 
 let compras = [];
 let creditos = [];
+let solicitudesCompra = [];
 
 function mensaje(id,texto,tipo){
   const el=document.getElementById(id);
@@ -1728,7 +1731,7 @@ async function entrar(rolEsperado){
 }
 
 function showAdminTab(tab){
-  if(tab==="usuarios" && rolActual!=="Administrador") tab="resumen";
+  if((tab==="usuarios"||tab==="solicitudes") && rolActual!=="Administrador") tab="resumen";
   if(tab==="capturar" && !["Administrador","Supervisora"].includes(rolActual)) tab="resumen";
   document.querySelectorAll(".tab-panel").forEach(el=>el.classList.toggle("hidden",el.id!=="tab-"+tab));
   document.querySelectorAll(".workspace-tab").forEach(el=>el.classList.toggle("selected",el.dataset.tab===tab));
@@ -1759,13 +1762,16 @@ async function actualizar(){
         ? "Selecciona tu nombre. Solo aparecen empleados registrados y activos."
         : "No hay empleados activos registrados.";
     }
-    const [comprasSnap,creditosSnap]=await Promise.all([
+    const [comprasSnap,creditosSnap,solicitudesSnap]=await Promise.all([
       db.collection("compras").orderBy("fecha","desc").get(),
-      db.collection("creditos").get()
+      db.collection("creditos").get(),
+      db.collection("aclaraciones_compras").get()
     ]);
 
     compras=comprasSnap.docs.map(d=>({id:d.id,...d.data()}));
     creditos=creditosSnap.docs.map(d=>({id:d.id,...d.data()}));
+    solicitudesCompra=solicitudesSnap.docs.map(d=>({id:d.id,...d.data()}));
+    if(rolActual==="Administrador") renderSolicitudesAnulacion();
 
     const pendientes=compras.filter(c=>c.estado!=="rechazada"&&c.verificada!==true&&c.estado!=="autorizada").length;
 
