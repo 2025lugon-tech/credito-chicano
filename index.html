@@ -2018,11 +2018,23 @@ function calcularSaldoEmpleado(nombre, creditoData){
     c.estado!=="rechazada"&&!anuladasAutorizadas.has(c.id)&&
     new Date(c.fecha||0).getTime()>=inicio
   );
-  const pagos=Array.isArray(credito.pagos)?credito.pagos:[];
+  const pagos=Array.isArray(credito.pagos)?credito.pagos.filter(p=>
+    new Date(p.fecha||0).getTime()>=inicio
+  ):[];
   const cargosTotal=cargos.reduce((s,c)=>s+Number(c.importe||0),0);
-  const pagosTotal=pagos.filter(p=>new Date(p.fecha||0).getTime()>=inicio)
-    .reduce((s,p)=>s+Number(p.importe||0),0);
-  return {credito,cargos,cargosTotal,pagosTotal,saldo:Math.max(0,cargosTotal-pagosTotal)};
+  const pagosTotal=pagos.reduce((s,p)=>s+Number(p.importe||0),0);
+  // Cada pago reduce solo la deuda existente cuando se registró.
+  // Las compras posteriores se suman completas.
+  const movimientos=[
+    ...cargos.map(c=>({fecha:new Date(c.fecha||0).getTime(),tipo:"compra",importe:Number(c.importe||0)})),
+    ...pagos.map(p=>({fecha:new Date(p.fecha||0).getTime(),tipo:"pago",importe:Number(p.importe||0)}))
+  ].sort((a,b)=>a.fecha-b.fecha||(a.tipo==="pago"?-1:1));
+  let saldo=0;
+  for(const movimiento of movimientos){
+    if(movimiento.tipo==="compra") saldo+=movimiento.importe;
+    else saldo=Math.max(0,saldo-movimiento.importe);
+  }
+  return {credito,cargos,cargosTotal,pagosTotal,saldo:Number(saldo.toFixed(2))};
 }
 
 function renderCuentas(empleados){
