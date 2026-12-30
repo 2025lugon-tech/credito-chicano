@@ -1201,6 +1201,39 @@ footer{color:#B9A98D}
   #panelAdmin > .workspace{display:grid!important;grid-template-columns:1fr!important}
 }
 
+
+ 
+/* ===== ANCHO GLOBAL SIN DEPENDER DEL BREAKPOINT ===== */
+html,body{max-width:100%;overflow-x:hidden}
+body > main{
+  display:block!important;
+  width:calc(100vw - 32px)!important;
+  max-width:none!important;
+  margin:16px auto!important;
+  box-sizing:border-box!important;
+}
+body > main > #panelAdmin{
+  display:block!important;width:100%!important;max-width:none!important;
+  margin:0!important;box-sizing:border-box!important;
+}
+#panelAdmin > .dashboard-head,
+#panelAdmin > .dashboard-stats,
+#panelAdmin > .workspace,
+#panelAdmin .workspace-content,
+#panelAdmin .workspace-content > .tab-panel,
+#panelAdmin .workspace-content .module-card{
+  width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;
+}
+#panelAdmin > .workspace{
+  display:grid!important;grid-template-columns:minmax(270px,300px) minmax(0,1fr)!important;
+  gap:26px!important;align-items:start!important;
+}
+#panelAdmin .workspace-content .module-card{padding:clamp(24px,2vw,38px)!important}
+@media(max-width:850px){
+  body > main{width:calc(100% - 16px)!important;margin:8px auto!important}
+  #panelAdmin > .workspace{grid-template-columns:1fr!important}
+}
+
 </style>
 </head>
 
