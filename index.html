@@ -1272,8 +1272,6 @@ body > main > #panelAdmin{
   #acceso:has(#panelAdmin:not(.hidden)){width:100%!important;max-width:none!important;margin:0!important}
 }
 
-
-
 </style>
 </head>
 
@@ -1360,8 +1358,7 @@ body > main > #panelAdmin{
         <button class="workspace-tab selected" data-tab="resumen" onclick="showAdminTab('resumen')"><span class="tab-icon">▦</span>Resumen general</button>
         <button class="workspace-tab" data-tab="empleados" onclick="showAdminTab('empleados')"><span class="tab-icon">♙</span>Personal</button>
         <button class="workspace-tab" data-tab="creditos" onclick="showAdminTab('creditos')"><span class="tab-icon">◈</span>Control de crédito</button>
- onclick="showAdminTab('cuentas')"><span class="tab-icon">＄</span>Cuentas y pagos</button>
-        <button class="workspace-tab supervisor-only-tab" data-tab="capturar" onclick="showAdminTab('capturar')"><span class="tab-icon">＋</span>Registrar compra</button>
+        <button class="workspace-tab" data-tab="cuentas" onclick="showAdminTab('cuentas')"><span class="tab-icon">＄</span>Cuentas y pagos</button>
         <button class="workspace-tab" data-tab="compras" onclick="showAdminTab('compras')"><span class="tab-icon">▤</span>Validar compras</button>
         <button class="workspace-tab admin-only-tab" data-tab="usuarios" onclick="showAdminTab('usuarios')"><span class="tab-icon">⚙</span>Usuarios y respaldos</button>
         <div class="nav-help"><strong>EL CHICANO</strong><span>Gestión interna de personal</span></div>
@@ -1418,23 +1415,7 @@ body > main > #panelAdmin{
 <div id="historialEmpleado" class="table-wrap expediente-historial"><p class="small" style="padding:14px">Selecciona un empleado para consultar su historial.</p></div>
 </div></section>
 
-<section class="tab-panel hidden" id="tab-capturar">
-          <div class="panel module-card">
-            <div class="module-title"><div><span class="eyebrow">CAPTURA INTERNA</span><h2>Registrar compra de empleado</h2><p>Registra una compra a crédito sin cerrar la sesión de supervisión.</p></div><span class="module-icon">＋</span></div>
-            <div class="form-surface">
-              <label for="nombreCompraSuper">Empleado</label>
-              <select id="nombreCompraSuper"><option value="">Cargando empleados...</option></select>
-              <label for="descripcionCompraSuper">Descripción de la compra</label>
-              <input id="descripcionCompraSuper" placeholder="Productos que llevó el empleado">
-              <label for="importeCompraSuper">Importe de la compra ($)</label>
-              <input id="importeCompraSuper" type="number" min="0.01" step="0.01" placeholder="0.00">
-              <button id="btnCompraSuper" class="gold" style="width:100%;margin-top:18px" onclick="registrarCompraSupervisora()">REGISTRAR COMPRA</button>
-              <div id="mensajeCompraSuper" class="message"></div>
-            </div>
-          </div>
-        </section>
-
-
+<section class="tab-panel hidden" id="tab-compras">
           <div class="panel module-card">
             <div class="module-title"><div><span class="eyebrow">REGISTRO POR EMPLEADO</span><h2>Compras individuales</h2><p>Selecciona a un empleado para revisar únicamente sus compras, con fecha y hora de cada registro.</p></div><span class="module-icon">▤</span></div>
             <label>Seleccionar empleado</label>
@@ -1509,7 +1490,6 @@ function showPage(p){
   acceso.classList.toggle("hidden",p==="empleado");
   admin.classList.toggle("hidden",p!=="administrador"||rolActual!==null);
   supervisora.classList.toggle("hidden",p!=="supervisora"||rolActual!==null);
-  if(p==="empleado" && (rolActual==="Supervisora" || rolActual==="Administrador")){showAdminTab("capturar");document.getElementById("panelAdmin")?.scrollIntoView({behavior:"smooth",block:"start"});return;}
   if(p!=="empleado"){window.scrollTo({top:0,behavior:"smooth"});const f=document.getElementById(p==="administrador"?"correoAdmin":"correoSuper");if(f)setTimeout(()=>f.focus(),100);}
 }
 
@@ -1579,39 +1559,7 @@ function cargarSaldoEmpleadoVista(){
     ? '<p class="small" style="padding:14px">Por seguridad, el saldo individual lo consulta la supervisora o el administrador. Tus compras se registran inmediatamente y se suman a tu cuenta.</p>'
     : '<p class="small" style="padding:14px">Selecciona tu nombre para continuar.</p>';
 }
-async function registrarCompraSupervisora(){
-  const mensajeId="mensajeCompraSuper";
-  const boton=document.getElementById("btnCompraSuper");
-  const nombre=document.getElementById("nombreCompraSuper")?.value.trim()||"";
-  const descripcion=document.getElementById("descripcionCompraSuper")?.value.trim()||"";
-  const importe=Number(document.getElementById("importeCompraSuper")?.value);
-  const user=auth.currentUser;
-  ocultarMensaje(mensajeId);
-  if(!user || user.isAnonymous || !["Administrador","Supervisora"].includes(rolActual)){
-    mensaje(mensajeId,"La sesión activa no tiene permiso para registrar desde este apartado.","error"); return;
-  }
-  if(!nombre || !descripcion || !Number.isFinite(importe) || importe<=0){
-    mensaje(mensajeId,"Selecciona un empleado y completa la descripción y el importe.","error"); return;
-  }
-  const claveEmpleado=idEmpleado(nombre);
-  const creditId=(creditos.find(c=>c.id===claveEmpleado || idEmpleado(c.nombre||c.id)===claveEmpleado)?.id)||claveEmpleado;
-  boton.disabled=true;
-  try{
-    const creditoSnap=await db.collection("creditos").doc(creditId).get();
-    if(creditoSnap.exists && creditoSnap.data().creditoLleno===true){
-      mensaje(mensajeId,"El crédito de este empleado está cerrado. No se puede registrar la compra.","error"); return;
-    }
-    await db.collection("compras").add({nombre:nombre,descripcion:descripcion,importe:importe,fecha:new Date().toISOString(),estado:"registrada",verificada:false,creditId:creditId});
-    document.getElementById("descripcionCompraSuper").value="";
-    document.getElementById("importeCompraSuper").value="";
-    mensaje(mensajeId,"Compra registrada correctamente. Quedó pendiente de validación.","success");
-    await actualizar();
-  }catch(error){
-    console.error(error);
-    mensaje(mensajeId,error.code==="permission-denied"?"Firestore no autorizó el registro. Comprueba que la cuenta siga activa como Supervisora.":"No se pudo registrar la compra. Revisa la conexión e inténtalo de nuevo.","error");
-  }finally{boton.disabled=false;}
-}
-
+async function registrar(){
   ocultarMensaje("mensajeEmpleado");
 
   const nombre=document.getElementById("nombre").value.trim();
@@ -1630,7 +1578,7 @@ async function registrarCompraSupervisora(){
     return;
   }
   if(!user.isAnonymous){
-    mensaje("mensajeEmpleado","Para registrar como supervisora, utiliza el apartado Registrar compra dentro del panel de supervisión.","error");
+    mensaje("mensajeEmpleado","La supervisora debe cerrar sesión antes de registrar una compra como empleado.","error");
     return;
   }
 
@@ -1706,7 +1654,6 @@ async function entrar(rolEsperado){
       : "Gestiona empleados, revisa compras y controla el estado de los créditos.";
     document.getElementById("rolSesion").textContent = rol === "Administrador" ? "ADMINISTRADOR" : "SUPERVISORA";
     document.querySelectorAll(".admin-only-tab").forEach(el=>el.style.display=rol==="Administrador"?"flex":"none");
-    document.querySelectorAll(".supervisor-only-tab").forEach(el=>el.style.display=rol==="Supervisora"?"flex":"none");
     await actualizar();
     showAdminTab("resumen");
 
@@ -1728,7 +1675,6 @@ async function entrar(rolEsperado){
 
 function showAdminTab(tab){
   if(tab==="usuarios" && rolActual!=="Administrador") tab="resumen";
-  if(tab==="capturar" && !["Administrador","Supervisora"].includes(rolActual)) tab="resumen";
   document.querySelectorAll(".tab-panel").forEach(el=>el.classList.toggle("hidden",el.id!=="tab-"+tab));
   document.querySelectorAll(".workspace-tab").forEach(el=>el.classList.toggle("selected",el.dataset.tab===tab));
 }
@@ -1780,12 +1726,6 @@ async function actualizar(){
         ${(rolActual==="Administrador"||rolActual==="Supervisora")?`<button class="danger" onclick="eliminarEmpleado('${escapar(e.empleadoDocId||"")}','${escapar(e.creditDocId||"")}','${escapar(e.nombre)}')">DAR DE BAJA</button>`:""}
       </div>`
     ).join("") || "<p class='small'>Aún no hay empleados registrados.</p>";
-    const selectorCaptura=document.getElementById("nombreCompraSuper");
-    if(selectorCaptura){
-      const anteriorCaptura=selectorCaptura.value;
-      selectorCaptura.innerHTML='<option value="">Selecciona un empleado</option>'+empleados.map(e=>'<option value="'+escapar(e.nombre)+'">'+escapar(e.nombre)+'</option>').join("");
-      if(empleados.some(e=>e.nombre===anteriorCaptura)) selectorCaptura.value=anteriorCaptura;
-    }
     const selector=document.getElementById("empleadoControl");
     const seleccionado=selector.value;
     selector.innerHTML='<option value="">'+(empleados.length?'Selecciona un empleado':'No hay empleados cargados')+'</option>'+empleados.map(e=>
