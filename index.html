@@ -1534,9 +1534,7 @@ auth.onAuthStateChanged(async user=>{
     }
     return;
   }
-  if(user.isAnonymous){
-    await cargarEmpleadosRegistro();
-  }
+  await cargarEmpleadosRegistro();
 });
 
 async function cargarEmpleadosRegistro(){
@@ -1738,6 +1736,27 @@ function showAdminTab(tab){
 
 async function actualizar(){
   try{
+    // Cargar empleados primero para que otras consultas no bloqueen los selectores.
+    // empleadosSnap y empleadosBase ya se cargaron al inicio de actualizar().
+    const empleadosActivos = empleadosBase.filter(e=>e.activo!==false)
+      .map(e=>String(e.nombre||e.id).trim()).filter(Boolean)
+      .filter((nombre,i,lista)=>lista.indexOf(nombre)===i)
+      .sort((a,b)=>a.localeCompare(b,"es"));
+    const selectorCapturaInicial=document.getElementById("nombreCompraSuper");
+    if(selectorCapturaInicial){
+      selectorCapturaInicial.innerHTML='<option value="">'+(empleadosActivos.length?'Selecciona un empleado':'No hay empleados registrados')+'</option>'+
+        empleadosActivos.map(n=>'<option value="'+escapar(n)+'">'+escapar(n)+'</option>').join("");
+    }
+    const selectorPublico=document.getElementById("nombre");
+    if(selectorPublico){
+      selectorPublico.innerHTML='<option value="">'+(empleadosActivos.length?'Selecciona tu nombre':'No hay empleados registrados')+'</option>'+
+        empleadosActivos.map(n=>'<option value="'+escapar(n)+'">'+escapar(n)+'</option>').join("");
+      selectorPublico.disabled=empleadosActivos.length===0;
+      const estadoPublico=document.getElementById("estadoListaEmpleados");
+      if(estadoPublico) estadoPublico.textContent=empleadosActivos.length
+        ? "Selecciona tu nombre. Solo aparecen empleados registrados y activos."
+        : "No hay empleados activos registrados.";
+    }
     const [comprasSnap,creditosSnap]=await Promise.all([
       db.collection("compras").orderBy("fecha","desc").get(),
       db.collection("creditos").get()
@@ -1752,7 +1771,6 @@ async function actualizar(){
     document.getElementById("soloAdministrador").classList.toggle("hidden",!esAdmin);
     if(esAdmin){ await cargarUsuarios(); }
     document.getElementById("panelEmpleados").classList.toggle("hidden",false);
-    const empleadosSnap = await db.collection("empleados").get();
     const empleadosBase = empleadosSnap.docs.map(d=>({id:d.id,...d.data()}));
     // Excluir empleados dados de baja, incluso si conservan compras o créditos históricos.
     const empleadosInactivos = new Set(empleadosBase.filter(e=>e.activo===false).map(e=>idEmpleado(e.nombre||e.id)));
