@@ -1219,10 +1219,25 @@ function ocultarMensaje(id){
 }
 
 function showPage(p){
-  document.getElementById("empleado").classList.toggle("hidden",p!=="empleado");
-  document.getElementById("acceso").classList.toggle("hidden",p==="empleado");
-  document.getElementById("loginAdmin").classList.toggle("hidden",p!=="administrador" || rolActual!==null);
-  document.getElementById("loginSuper").classList.toggle("hidden",p!=="supervisora" || rolActual!==null);
+  const empleado=document.getElementById("empleado");
+  const acceso=document.getElementById("acceso");
+  const admin=document.getElementById("loginAdmin");
+  const supervisora=document.getElementById("loginSuper");
+  if(!empleado || !acceso || !admin || !supervisora){
+    console.error("No se encontraron los paneles de navegación.");
+    alert("No se pudo abrir el acceso: falta un elemento de la página. Recarga el sitio.");
+    return;
+  }
+  if(p!=="empleado" && p!=="administrador" && p!=="supervisora") return;
+  empleado.classList.toggle("hidden",p!=="empleado");
+  acceso.classList.toggle("hidden",p==="empleado");
+  admin.classList.toggle("hidden",p!=="administrador" || rolActual!==null);
+  supervisora.classList.toggle("hidden",p!=="supervisora" || rolActual!==null);
+  if(p==="administrador" || p==="supervisora"){
+    window.scrollTo({top:0,behavior:"smooth"});
+    const campo=document.getElementById(p==="administrador"?"correoAdmin":"correoSuper");
+    if(campo) setTimeout(()=>campo.focus(),100);
+  }
 }
 
 function idEmpleado(nombre){
