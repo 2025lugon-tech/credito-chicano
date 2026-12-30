@@ -1736,8 +1736,10 @@ function showAdminTab(tab){
 
 async function actualizar(){
   try{
-    // Cargar empleados primero para que otras consultas no bloqueen los selectores.
-    // empleadosSnap y empleadosBase ya se cargaron al inicio de actualizar().
+    // Leer empleados directamente de Firestore antes de cargar compras y créditos.
+    // Esta consulta es independiente para que los selectores no dependan de otras colecciones.
+    const empleadosSnap = await db.collection("empleados").get();
+    const empleadosBase = empleadosSnap.docs.map(d=>({id:d.id,...d.data()}));
     const empleadosActivos = empleadosBase.filter(e=>e.activo!==false)
       .map(e=>String(e.nombre||e.id).trim()).filter(Boolean)
       .filter((nombre,i,lista)=>lista.indexOf(nombre)===i)
@@ -1771,7 +1773,6 @@ async function actualizar(){
     document.getElementById("soloAdministrador").classList.toggle("hidden",!esAdmin);
     if(esAdmin){ await cargarUsuarios(); }
     document.getElementById("panelEmpleados").classList.toggle("hidden",false);
-    const empleadosBase = empleadosSnap.docs.map(d=>({id:d.id,...d.data()}));
     // Excluir empleados dados de baja, incluso si conservan compras o créditos históricos.
     const empleadosInactivos = new Set(empleadosBase.filter(e=>e.activo===false).map(e=>idEmpleado(e.nombre||e.id)));
     const empleadosMap = new Map();
