@@ -1234,6 +1234,44 @@ body > main > #panelAdmin{
   #panelAdmin > .workspace{grid-template-columns:1fr!important}
 }
 
+
+ 
+/* ===== CORRECCIÓN DEFINITIVA: #ACCESO NO DEBE ENCAJONAR EL DASHBOARD ===== */
+@media (min-width: 851px){
+  main{width:calc(100% - 48px)!important;max-width:1600px!important;margin:24px auto!important}
+  #acceso:has(#panelAdmin:not(.hidden)){
+    display:block!important;
+    width:100%!important;
+    max-width:none!important;
+    margin:0!important;
+    padding:0!important;
+    box-sizing:border-box!important;
+  }
+  #acceso:has(#panelAdmin:not(.hidden)) #panelAdmin{
+    display:block!important;
+    width:100%!important;
+    max-width:none!important;
+    margin:0!important;
+    box-sizing:border-box!important;
+  }
+  #acceso:has(#panelAdmin:not(.hidden)) .dashboard-head,
+  #acceso:has(#panelAdmin:not(.hidden)) .dashboard-stats,
+  #acceso:has(#panelAdmin:not(.hidden)) .workspace{
+    width:100%!important;max-width:none!important;box-sizing:border-box!important;
+  }
+  #acceso:has(#panelAdmin:not(.hidden)) .workspace{
+    grid-template-columns:300px minmax(0,1fr)!important;gap:28px!important;
+  }
+  #acceso:has(#panelAdmin:not(.hidden)) .workspace-content,
+  #acceso:has(#panelAdmin:not(.hidden)) .tab-panel,
+  #acceso:has(#panelAdmin:not(.hidden)) .module-card{
+    width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;
+  }
+}
+@media (max-width:850px){
+  #acceso:has(#panelAdmin:not(.hidden)){width:100%!important;max-width:none!important;margin:0!important}
+}
+
 </style>
 </head>
 
