@@ -1584,42 +1584,43 @@ async function registrarCompraSupervisora(){
   const descripcion=document.getElementById("descripcionCompraSuper").value.trim();
   const importe=Number(document.getElementById("importeCompraSuper").value);
   ocultarMensaje("mensajeCompraSuper");
-  if(!usuario || usuario.isAnonymous || !["Administrador","Supervisora"].includes(rolActual)){
-    mensaje("mensajeCompraSuper","Necesitas una sesión activa de Administrador o Supervisora.","error");
-    return;
+  if(!usuario||usuario.isAnonymous||!["Administrador","Supervisora"].includes(rolActual)){
+    mensaje("mensajeCompraSuper","Necesitas una sesión activa de Administrador o Supervisora.","error");return;
   }
-  if(!nombre || !descripcion || !Number.isFinite(importe) || importe<=0){
-    mensaje("mensajeCompraSuper","Selecciona un empleado y completa la descripción y el importe.","error");
-    return;
+  if(!nombre||!descripcion||!Number.isFinite(importe)||importe<=0){
+    mensaje("mensajeCompraSuper","Selecciona un empleado y completa descripción e importe.","error");return;
   }
   const clave=idEmpleado(nombre);
-  const credito=creditos.find(c=>c.id===clave || idEmpleado(c.nombre||c.id)===clave);
-  if(credito?.creditoLleno===true){
-    mensaje("mensajeCompraSuper","El crédito de este empleado está cerrado. No se puede registrar la compra.","error");
-    return;
-  }
+  const credito=creditos.find(c=>c.id===clave||idEmpleado(c.nombre||c.id)===clave);
+  if(credito?.creditoLleno===true){mensaje("mensajeCompraSuper","El crédito de este empleado está cerrado.","error");return;}
   boton.disabled=true;
   try{
-    await db.collection("compras").add({
+    const fecha=new Date().toISOString();
+    const compraRef=await db.collection("compras").add({
       nombre:nombre,descripcion:descripcion,importe:Number(importe.toFixed(2)),
-      fecha:new Date().toISOString(),estado:"registrada",verificada:false,
-      creditId:credito?.id||clave,registradaPor:usuario.email||rolActual,
-      registradaPorRol:rolActual,registradaPorUid:usuario.uid
+      fecha:fecha,estado:"registrada",creditId:credito?.id||clave,
+      registradaPor:usuario.email||rolActual,registradaPorRol:rolActual,registradaPorUid:usuario.uid
     });
+    const compraSnap=await compraRef.get();
+    if(!compraSnap.exists)throw new Error("COMPRA_NO_CONFIRMADA");
+    const guardada={id:compraSnap.id,...compraSnap.data()};
+    compras=[guardada,...compras.filter(c=>c.id!==guardada.id)];
     document.getElementById("descripcionCompraSuper").value="";
     document.getElementById("importeCompraSuper").value="";
-    mensaje("mensajeCompraSuper","Compra registrada correctamente. El importe se sumó inmediatamente al crédito del empleado. La supervisión solo confirma si fue solicitada.","success");
-    await actualizar();
-    // Abrir el expediente del empleado al que se acaba de cargar la compra.
     const selectorExpediente=document.getElementById("empleadoPago");
-    if(selectorExpediente){selectorExpediente.value=nombre;mostrarCuentaSeleccionada();}
     const selectorMovimientos=document.getElementById("empleadoMovimientos");
+    if(selectorExpediente){selectorExpediente.value=nombre;mostrarCuentaSeleccionada();}
     if(selectorMovimientos){selectorMovimientos.value=nombre;mostrarMovimientosEmpleado();}
-    const saldoActualizado=calcularSaldoEmpleado(nombre).saldo;
-    mensaje("mensajeCompraSuper","Compra registrada. Expediente actualizado: deuda actual $ "+saldoActualizado.toFixed(2)+". La compra ya aparece en sus movimientos.","success");
+    mensaje("mensajeCompraSuper","Compra confirmada en Firebase. Actualizando expediente...","success");
+    await actualizar();
+    if(!compras.some(c=>c.id===guardada.id))compras=[guardada,...compras];
+    if(selectorExpediente){selectorExpediente.value=nombre;mostrarCuentaSeleccionada();}
+    if(selectorMovimientos){selectorMovimientos.value=nombre;mostrarMovimientosEmpleado();}
+    const saldo=calcularSaldoEmpleado(nombre).saldo;
+    mensaje("mensajeCompraSuper","Compra guardada. Deuda actual en el expediente: $ "+saldo.toFixed(2)+".","success");
   }catch(error){
-    console.error("Error al registrar compra desde supervisión:",error);
-    mensaje("mensajeCompraSuper",error.code==="permission-denied"?"Firestore no autorizó el registro. Comprueba los permisos de compras para Supervisora.":"No se pudo registrar la compra. Revisa la conexión e inténtalo de nuevo.","error");
+    console.error("Error al guardar compra:",error);
+    mensaje("mensajeCompraSuper",error.code==="permission-denied"?"Firebase rechazó el registro. Revisa los permisos de compras.":"No se pudo confirmar la compra: "+(error.message||"error de conexión"),"error");
   }finally{boton.disabled=false;}
 }
 
@@ -2004,21 +2005,22 @@ function obtenerCreditoEmpleado(nombre){
   return creditos.find(c=>c.id===clave || idEmpleado(c.nombre||c.id)===clave) || {id:clave,nombre:nombre};
 }
 
-function calcularSaldoEmpleado(nombre, creditoData){
-  const credito=creditoData || obtenerCreditoEmpleado(nombre);
-  const inicio=credito.inicioCiclo ? new Date(credito.inicioCiclo).getTime() : 0;
+function comprasDelEmpleado(nombre,creditoData){
+  const credito=creditoData||obtenerCreditoEmpleado(nombre);
   const clave=idEmpleado(nombre);
+  return compras.filter(c=>idEmpleado(c.nombre||"")===clave||c.creditId===credito.id||c.creditId===clave);
+}
+function calcularSaldoEmpleado(nombre, creditoData){
+  const credito=creditoData||obtenerCreditoEmpleado(nombre);
+  const inicio=credito.inicioCiclo?new Date(credito.inicioCiclo).getTime():0;
   const anuladasAutorizadas=new Set(solicitudesCompra.filter(x=>x.estado==="autorizada").map(x=>x.compraId));
-  const cargos=compras.filter(c=>
-    idEmpleado(c.nombre||"")===clave &&
-    c.estado!=="rechazada" &&
-    !anuladasAutorizadas.has(c.id) &&
+  const cargos=comprasDelEmpleado(nombre,credito).filter(c=>
+    c.estado!=="rechazada"&&!anuladasAutorizadas.has(c.id)&&
     new Date(c.fecha||0).getTime()>=inicio
   );
   const pagos=Array.isArray(credito.pagos)?credito.pagos:[];
   const cargosTotal=cargos.reduce((s,c)=>s+Number(c.importe||0),0);
-  const pagosTotal=pagos
-    .filter(p=>new Date(p.fecha||0).getTime()>=inicio)
+  const pagosTotal=pagos.filter(p=>new Date(p.fecha||0).getTime()>=inicio)
     .reduce((s,p)=>s+Number(p.importe||0),0);
   return {credito,cargos,cargosTotal,pagosTotal,saldo:Math.max(0,cargosTotal-pagosTotal)};
 }
@@ -2059,27 +2061,24 @@ function mostrarMovimientosEmpleado(){
   if(!cuerpo||!resumen)return;
   if(!nombre){
     resumen.innerHTML='<span class="info-mark">i</span><div><strong>Sin empleado seleccionado</strong><p>Elige un empleado para ver sus registros individuales.</p></div>';
-    cuerpo.innerHTML='<tr><td colspan="5">Selecciona un empleado.</td></tr>';
-    return;
+    cuerpo.innerHTML='<tr><td colspan="5">Selecciona un empleado.</td></tr>';return;
   }
-  const registros=compras.filter(c=>idEmpleado(c.nombre||"")===idEmpleado(nombre)).sort((a,b)=>new Date(b.fecha||0)-new Date(a.fecha||0));
-  const anuladas=new Set(solicitudesCompra.filter(x=>x.estado==="autorizada").map(x=>x.compraId));
-  const total=registros.filter(c=>c.estado!=="rechazada"&&!anuladas.has(c.id)).reduce((sum,c)=>sum+Number(c.importe||0),0);
-  resumen.innerHTML='<div><strong>'+escapar(nombre)+'</strong><p>'+registros.length+' registros · Total que cuenta en el crédito: $ '+total.toFixed(2)+'</p></div>';
+  const registros=comprasDelEmpleado(nombre).sort((a,b)=>new Date(b.fecha||0)-new Date(a.fecha||0));
+  const reportesPendientes=new Set(solicitudesCompra.filter(x=>x.estado==="pendiente").map(x=>x.compraId));
+  const total=calcularSaldoEmpleado(nombre).cargosTotal;
+  resumen.innerHTML='<div><strong>'+escapar(nombre)+'</strong><p>'+registros.length+' compras · Importe de compras del ciclo: $ '+total.toFixed(2)+'</p></div>';
   cuerpo.innerHTML=registros.map(c=>{
-    const solicitud=solicitudesCompra.find(x=>x.compraId===c.id);
-    const anulada=c.estado==="rechazada"||solicitud?.estado==="autorizada";
-    const estado=anulada?"rejected":solicitud?.estado==="pendiente"?"pending":c.verificada===true?"approved":"pending";
-    const texto=anulada?"ANULACIÓN AUTORIZADA":solicitud?.estado==="pendiente"?"ANULACIÓN PENDIENTE":c.verificada===true?"SÍ SOLICITADA":"SIN REVISAR";
-    const fecha=c.fecha?new Date(c.fecha).toLocaleString("es-MX"):"Fecha no disponible";
+    const reportado=reportesPendientes.has(c.id);
+    const estado=c.estado==="rechazada"?"ANULADA":reportado?"REPORTE PENDIENTE":"REGISTRADA";
+    const clase=c.estado==="rechazada"?"rejected":reportado?"pending":"approved";
     let acciones="—";
-    if(!anulada&&(!solicitud||solicitud.estado==="rechazada")&&rolActual==="Supervisora"){acciones='<button class="secondary" onclick="reportarCompraNoReconocida(\''+c.id+'\')">Reportar no reconocida</button>';}
-    else if(!anulada&&solicitud?.estado==="pendiente")acciones="Enviada al administrador";
-    else if(!anulada&&solicitud?.estado==="rechazada")acciones="Solicitud rechazada";
-    else if(!anulada&&c.verificada===true)acciones="Confirmada";
-    return '<tr><td>'+escapar(fecha)+'</td><td>'+escapar(c.descripcion||"Compra")+'</td><td>$ '+Number(c.importe||0).toFixed(2)+'</td><td><span class="status '+estado+'">'+texto+'</span></td><td>'+acciones+'</td></tr>';
+    if(rolActual==="Supervisora"&&c.estado!=="rechazada"&&!reportado)
+      acciones='<button class="secondary" onclick="reportarCompraNoReconocida(\''+c.id+'\')">Reportar no reconocida</button>';
+    else if(reportado)acciones="En revisión del administrador";
+    return '<tr><td>'+escapar(c.fecha?new Date(c.fecha).toLocaleString("es-MX"):"—")+'</td><td>'+escapar(c.descripcion||"Compra")+'</td><td>$ '+Number(c.importe||0).toFixed(2)+'</td><td><span class="status '+clase+'">'+estado+'</span></td><td>'+acciones+'</td></tr>';
   }).join("")||'<tr><td colspan="5">Este empleado todavía no tiene compras registradas.</td></tr>';
 }
+
 let movimientosExpedienteActual=[];
 let nombreExpedienteActual="";
 function fechaLocalISO(valor){const d=new Date(valor);if(Number.isNaN(d.getTime()))return "";return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
