@@ -1610,6 +1610,13 @@ async function registrarCompraSupervisora(){
     document.getElementById("importeCompraSuper").value="";
     mensaje("mensajeCompraSuper","Compra registrada correctamente. El importe se sumó inmediatamente al crédito del empleado. La supervisión solo confirma si fue solicitada.","success");
     await actualizar();
+    // Abrir el expediente del empleado al que se acaba de cargar la compra.
+    const selectorExpediente=document.getElementById("empleadoPago");
+    if(selectorExpediente){selectorExpediente.value=nombre;mostrarCuentaSeleccionada();}
+    const selectorMovimientos=document.getElementById("empleadoMovimientos");
+    if(selectorMovimientos){selectorMovimientos.value=nombre;mostrarMovimientosEmpleado();}
+    const saldoActualizado=calcularSaldoEmpleado(nombre).saldo;
+    mensaje("mensajeCompraSuper","Compra registrada. Expediente actualizado: deuda actual $ "+saldoActualizado.toFixed(2)+". La compra ya aparece en sus movimientos.","success");
   }catch(error){
     console.error("Error al registrar compra desde supervisión:",error);
     mensaje("mensajeCompraSuper",error.code==="permission-denied"?"Firestore no autorizó el registro. Comprueba los permisos de compras para Supervisora.":"No se pudo registrar la compra. Revisa la conexión e inténtalo de nuevo.","error");
