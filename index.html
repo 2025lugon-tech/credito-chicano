@@ -1968,11 +1968,32 @@ function renderSolicitudesAnulacion(){
     const compra=compras.find(c=>c.id===x.compraId);
     const descripcion=compra?.descripcion||x.descripcion||"Compra";
     const importe=Number(compra?.importe??x.importe??0);
-    const controles=estado==="pendiente"&&compra
-      ?'<label>Descripción corregida</label><input id="reporteDesc_'+x.id+'" value="'+escapar(descripcion)+'"><label>Importe corregido ($)</label><input id="reporteImporte_'+x.id+'" type="number" min="0.01" step="0.01" value="'+importe.toFixed(2)+'"><button class="gold" onclick="corregirCompraDesdeReporte(\''+x.id+'\')">GUARDAR CORRECCIÓN</button>'
-      :(estado==="corregida"?"Compra corregida por administración.":"Reporte sin compra vinculada; revisar manualmente.");
-    return '<div class="stat" style="margin:12px 0;padding:16px"><strong>'+escapar(x.nombre||"Empleado")+' · $ '+importe.toFixed(2)+'</strong> <span class="status '+(estado==="corregida"?"approved":"pending")+'">'+escapar(estado.toUpperCase())+'</span><p>'+escapar(descripcion)+'</p><p class="small">Motivo: '+escapar(x.motivo||"Sin motivo indicado")+'</p><p class="small">Reportó: '+escapar(x.reportadoPor||x.solicitadaPor||"Supervisión")+'</p>'+controles+'</div>';
+    const controles=estado==="pendiente"
+      ?(compra
+        ?'<label>Descripción corregida</label><input id="reporteDesc_'+x.id+'" value="'+escapar(descripcion)+'"><label>Importe corregido ($)</label><input id="reporteImporte_'+x.id+'" type="number" min="0.01" step="0.01" value="'+importe.toFixed(2)+'"><button class="gold" onclick="corregirCompraDesdeReporte(\''+x.id+'\')">GUARDAR CORRECCIÓN</button>'
+        :'<p class="small">No se encontró la compra vinculada.</p>')+'<button class="danger" style="margin-top:10px" onclick="rechazarReporteCompra(\''+x.id+'\')">RECHAZAR REPORTE</button>'
+      :(estado==="corregida"?"Compra corregida por administración.":estado==="rechazado"?"Reporte rechazado por administración.":"Reporte sin compra vinculada; revisar manualmente.");
+    return '<div class="stat" style="margin:12px 0;padding:16px"><strong>'+escapar(x.nombre||"Empleado")+' · $ '+importe.toFixed(2)+'</strong> <span class="status '+(estado==="corregida"?"approved":estado==="rechazado"?"":"pending")+'">'+escapar(estado.toUpperCase())+'</span><p>'+escapar(descripcion)+'</p><p class="small">Motivo: '+escapar(x.motivo||"Sin motivo indicado")+'</p><p class="small">Reportó: '+escapar(x.reportadoPor||x.solicitadaPor||"Supervisión")+'</p>'+(x.motivoRechazo?'<p class="small">Motivo de rechazo: '+escapar(x.motivoRechazo)+'</p>':'')+controles+'</div>';
   }).join("")||'<p class="small">No hay reportes de compras.</p>';
+}
+
+async function rechazarReporteCompra(id){
+  if(rolActual!=="Administrador"){alert("Solo el administrador puede rechazar reportes.");return;}
+  const reporte=solicitudesCompra.find(x=>x.id===id);
+  if(!reporte||reporte.estado!=="pendiente"){alert("Este reporte ya fue atendido o no existe.");return;}
+  const motivo=prompt("Indica por qué se rechaza este reporte (opcional):","No procede; la compra se mantiene registrada.");
+  if(motivo===null)return;
+  if(!confirm("¿Rechazar este reporte? La compra original y el saldo permanecerán sin cambios."))return;
+  try{
+    await db.collection("aclaraciones_compras").doc(id).update({
+      estado:"rechazado",motivoRechazo:motivo.trim(),
+      fechaResolucion:new Date().toISOString(),
+      resueltaPor:auth.currentUser?.email||"Administrador",
+      resueltaPorUid:auth.currentUser?.uid||""
+    });
+    await actualizar();
+    alert("Reporte rechazado. La compra original permanece intacta.");
+  }catch(error){console.error(error);alert("No se pudo rechazar el reporte. Comprueba los permisos de Firestore.");}
 }
 
 async function corregirCompraDesdeReporte(id){
