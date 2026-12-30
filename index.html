@@ -1933,13 +1933,50 @@ async function eliminarEmpleado(empleadoDocId,creditDocId,nombre){
 }
 
 async function validar(id,estado){
-  if(rolActual!=="Administrador"&&rolActual!=="Supervisora"){alert("Solo supervisión o administración pueden verificar compras.");return;}
-  if(estado!=="verificada")return;
-  if(!confirm("¿Confirmas que verificaste que esta compra sí fue solicitada por el empleado?"))return;
+  if(rolActual!=="Administrador"&&rolActual!=="Supervisora"){alert("Solo supervisión o administración pueden revisar compras.");return;}
+  const compra=compras.find(c=>c.id===id);
+  if(!compra){alert("No se encontró la compra. Actualiza la pantalla.");return;}
   try{
-    await db.collection("compras").doc(id).update({verificada:true,fechaVerificacion:new Date().toISOString(),verificadaPor:auth.currentUser?.email||rolActual,verificadaPorRol:rolActual});
+    if(estado==="verificada"){
+      if(!confirm("¿Confirmas que el empleado sí reconoce y solicitó esta compra?"))return;
+      await db.collection("compras").doc(id).update({verificada:true,fechaVerificacion:new Date().toISOString(),verificadaPor:auth.currentUser?.email||rolActual,verificadaPorRol:rolActual});
+      await actualizar();
+      return;
+    }
+    if(estado==="no_reconoce"){
+      if(!confirm("¿El empleado indica que NO solicitó esta compra? Se enviará una solicitud al administrador. El importe seguirá contando en su saldo hasta que el administrador autorice la anulación."))return;
+      if(solicitudesCompra.some(x=>x.compraId===id&&x.estado==="pendiente")){alert("Esta compra ya tiene una solicitud pendiente.");return;}
+      await db.collection("aclaraciones_compras").add({compraId:id,nombre:compra.nombre||"",descripcion:compra.descripcion||"",importe:Number(compra.importe||0),fechaCompra:compra.fecha||"",estado:"pendiente",motivo:"El empleado indica que no solicitó esta compra.",solicitadaPor:auth.currentUser?.email||rolActual,solicitadaPorRol:rolActual,solicitadaPorUid:auth.currentUser?.uid||"",fechaSolicitud:new Date().toISOString()});
+      alert("Solicitud enviada al administrador. El importe sigue contando en el saldo.");
+      await actualizar();
+    }
+  }catch(error){console.error(error);alert("No se pudo completar la revisión. Verifica los permisos de Firestore.");}
+}
+
+function renderSolicitudesAnulacion(){
+  const cont=document.getElementById("listaSolicitudesAnulacion");
+  if(!cont)return;
+  const lista=[...solicitudesCompra].sort((a,b)=>new Date(b.fechaSolicitud||0)-new Date(a.fechaSolicitud||0));
+  cont.innerHTML=lista.map(x=>{
+    const estado=x.estado||"pendiente";
+    const clase=estado==="autorizada"?"approved":estado==="rechazada"?"rejected":"pending";
+    const acciones=estado==="pendiente"?'<button class="gold" onclick="resolverSolicitudAnulacion(\''+x.id+'\',\'autorizada\')">AUTORIZAR ANULACIÓN</button> <button class="secondary" onclick="resolverSolicitudAnulacion(\''+x.id+'\',\'rechazada\')">RECHAZAR</button>':(estado==="autorizada"?"Anulación autorizada; ya no cuenta en el saldo.":"Solicitud rechazada; la compra sigue contando en el saldo.");
+    return '<div class="stat" style="margin:12px 0;padding:16px"><strong>'+escapar(x.nombre||"Empleado")+' · $ '+Number(x.importe||0).toFixed(2)+'</strong> <span class="status '+clase+'">'+escapar(estado.toUpperCase())+'</span><p>'+escapar(x.descripcion||"Compra")+'</p><p class="small">'+escapar(x.motivo||"")+'</p>'+acciones+'</div>';
+  }).join("")||'<p class="small">No hay solicitudes de anulación.</p>';
+}
+
+async function resolverSolicitudAnulacion(id,decision){
+  if(rolActual!=="Administrador"){alert("Solo el administrador puede resolver solicitudes.");return;}
+  if(!["autorizada","rechazada"].includes(decision))return;
+  const solicitud=solicitudesCompra.find(x=>x.id===id);
+  if(!solicitud||solicitud.estado!=="pendiente"){alert("La solicitud ya fue resuelta o no existe.");return;}
+  const pregunta=decision==="autorizada"?"¿Autorizar la anulación? La compra original se conserva y dejará de contar en el saldo.":"¿Rechazar la solicitud? El importe seguirá contando en el saldo.";
+  if(!confirm(pregunta))return;
+  try{
+    await db.collection("aclaraciones_compras").doc(id).update({estado:decision,fechaResolucion:new Date().toISOString(),resueltaPor:auth.currentUser?.email||"Administrador",resueltaPorUid:auth.currentUser?.uid||""});
     await actualizar();
-  }catch(error){console.error(error);alert('No se pudo marcar la compra como verificada.');}
+    alert(decision==="autorizada"?"Anulación autorizada. La compra original se conservó.":"Solicitud rechazada. La compra sigue contando en el saldo.");
+  }catch(error){console.error(error);alert("No se pudo resolver la solicitud. Revisa los permisos de aclaraciones_compras.");}
 }
 
 function obtenerCreditoEmpleado(nombre){
@@ -1951,9 +1988,11 @@ function calcularSaldoEmpleado(nombre, creditoData){
   const credito=creditoData || obtenerCreditoEmpleado(nombre);
   const inicio=credito.inicioCiclo ? new Date(credito.inicioCiclo).getTime() : 0;
   const clave=idEmpleado(nombre);
+  const anuladasAutorizadas=new Set(solicitudesCompra.filter(x=>x.estado==="autorizada").map(x=>x.compraId));
   const cargos=compras.filter(c=>
     idEmpleado(c.nombre||"")===clave &&
     c.estado!=="rechazada" &&
+    !anuladasAutorizadas.has(c.id) &&
     new Date(c.fecha||0).getTime()>=inicio
   );
   const pagos=Array.isArray(credito.pagos)?credito.pagos:[];
@@ -2003,20 +2042,24 @@ function mostrarMovimientosEmpleado(){
     cuerpo.innerHTML='<tr><td colspan="5">Selecciona un empleado.</td></tr>';
     return;
   }
-  const registros=compras.filter(c=>idEmpleado(c.nombre||"")===idEmpleado(nombre))
-    .sort((a,b)=>new Date(b.fecha||0)-new Date(a.fecha||0));
-  const total=registros.filter(c=>c.estado!=="rechazada").reduce((sum,c)=>sum+Number(c.importe||0),0);
-  resumen.innerHTML='<div><strong>'+escapar(nombre)+'</strong><p>'+registros.length+' registros · Total de compras no anuladas: $ '+total.toFixed(2)+'</p></div>';
+  const registros=compras.filter(c=>idEmpleado(c.nombre||"")===idEmpleado(nombre)).sort((a,b)=>new Date(b.fecha||0)-new Date(a.fecha||0));
+  const anuladas=new Set(solicitudesCompra.filter(x=>x.estado==="autorizada").map(x=>x.compraId));
+  const total=registros.filter(c=>c.estado!=="rechazada"&&!anuladas.has(c.id)).reduce((sum,c)=>sum+Number(c.importe||0),0);
+  resumen.innerHTML='<div><strong>'+escapar(nombre)+'</strong><p>'+registros.length+' registros · Total que cuenta en el crédito: $ '+total.toFixed(2)+'</p></div>';
   cuerpo.innerHTML=registros.map(c=>{
-    const anulada=c.estado==="rechazada";
-    const verificada=c.verificada===true||c.estado==="autorizada";
-    const estado=anulada?"rejected":verificada?"approved":"pending";
-    const texto=anulada?"ANULADA":verificada?"VERIFICADA":"POR VERIFICAR";
+    const solicitud=solicitudesCompra.find(x=>x.compraId===c.id);
+    const anulada=c.estado==="rechazada"||solicitud?.estado==="autorizada";
+    const estado=anulada?"rejected":solicitud?.estado==="pendiente"?"pending":c.verificada===true?"approved":"pending";
+    const texto=anulada?"ANULACIÓN AUTORIZADA":solicitud?.estado==="pendiente"?"ANULACIÓN PENDIENTE":c.verificada===true?"SÍ SOLICITADA":"SIN REVISAR";
     const fecha=c.fecha?new Date(c.fecha).toLocaleString("es-MX"):"Fecha no disponible";
-    return '<tr><td>'+escapar(fecha)+'</td><td>'+escapar(c.descripcion||"Compra")+'</td><td>$ '+Number(c.importe||0).toFixed(2)+'</td><td><span class="status '+estado+'">'+texto+'</span></td><td>'+(!anulada&&!verificada?'<button class="gold" onclick="validar(\''+c.id+'\',\'verificada\')">Marcar verificada</button>':"—")+'</td></tr>';
+    let acciones="—";
+    if(!anulada&&!solicitud&&rolActual==="Supervisora"){acciones='<button class="gold" onclick="validar(\''+c.id+'\',\'verificada\')">Sí la solicitó</button> <button class="secondary" onclick="validar(\''+c.id+'\',\'no_reconoce\')">No la reconoce</button>';}
+    else if(!anulada&&solicitud?.estado==="pendiente")acciones="Enviada al administrador";
+    else if(!anulada&&solicitud?.estado==="rechazada")acciones="Solicitud rechazada";
+    else if(!anulada&&c.verificada===true)acciones="Confirmada";
+    return '<tr><td>'+escapar(fecha)+'</td><td>'+escapar(c.descripcion||"Compra")+'</td><td>$ '+Number(c.importe||0).toFixed(2)+'</td><td><span class="status '+estado+'">'+texto+'</span></td><td>'+acciones+'</td></tr>';
   }).join("")||'<tr><td colspan="5">Este empleado todavía no tiene compras registradas.</td></tr>';
 }
-
 let movimientosExpedienteActual=[];
 let nombreExpedienteActual="";
 function fechaLocalISO(valor){const d=new Date(valor);if(Number.isNaN(d.getTime()))return "";return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
